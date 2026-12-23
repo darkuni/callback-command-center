@@ -44,6 +44,7 @@ This replaces the [Callback Front Screen Editor](https://github.com/darkuni/Call
 2. Connect the phone one of two ways:
    - **USB cable:** plug it in and pick **Developer mode** on the phone's USB prompt. The address is `192.168.2.15`.
    - **Wi-Fi:** put the phone and computer on the same network and use the address shown in Developer tools.
+   - **On a Mac, use Wi-Fi.** macOS does not bring up the Callback's USB network connection the way Windows and Linux do, so `192.168.2.15` cannot be reached over the cable.
 3. Type the address and password, press **Connect**, and use the tabs.
 
 When you are done, press **Quit** at the top right, or just close the browser tab. The app shuts down a few seconds later.

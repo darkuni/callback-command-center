@@ -53,7 +53,7 @@ button.main:hover:not(:disabled){background:#3d7de4}
 </style></head><body><main>
 <header><h1>Callback Command Center</h1><button id="quit" title="Closes the app. Closing this browser tab does the same.">Quit</button></header>
 <form class="f" id="conn"><label>Phone's address<input id="host" required placeholder="192.168.2.15" autocomplete="off"></label><label>User<input id="user" required value="defaultuser" autocomplete="off"></label><label>SSH password<input id="pass" type="password" required autocomplete="off"></label><button id="go">Connect</button></form>
-<p class="note">Turn on Developer mode and remote connection in the phone's Settings > Developer tools; the password is shown there. With a USB cable (pick Developer mode on the phone's USB prompt) the address is 192.168.2.15. On Wi-Fi, use the address shown in Developer tools.</p>
+<p class="note">Turn on Developer mode and remote connection in the phone's Settings > Developer tools; the password is shown there. With a USB cable (pick Developer mode on the phone's USB prompt) the address is 192.168.2.15. On Wi-Fi, use the address shown in Developer tools. On a Mac, use Wi-Fi: macOS cannot reach the phone over the cable.</p>
 <div id="msg" role="status">Not connected.</div>
 <nav id="tabs" role="tablist"><button data-t="screen" class="on">Screen</button><button data-t="lights">Lights</button><button data-t="audio">Audio</button><button data-t="touch">Touch</button><button data-t="apps">Apps</button></nav>
 <div class="pane" id="p_screen">

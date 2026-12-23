@@ -145,7 +145,7 @@ func run(c Creds, script string) (map[string]string, error) {
 		if runtime.GOOS == "darwin" && (errors.Is(err, syscall.EHOSTUNREACH) || errors.Is(err, os.ErrDeadlineExceeded)) {
 			return nil, fmt.Errorf("Could not reach the phone at %s. macOS may be blocking it: open System Settings > Privacy & Security > Local Network, turn on Callback Command Center, then quit and reopen this app. Also check that the phone is awake, plugged in or on the same Wi-Fi, and has remote connection turned on. (%v)", addr, err)
 		}
-		return nil, fmt.Errorf("Could not reach the phone at %s. Check that it is awake, plugged in with a USB cable (address 192.168.2.15) or on the same Wi-Fi, and has remote connection turned on in Developer tools. (%v)", addr, err)
+		return nil, fmt.Errorf("Could not reach the phone at %s. Check that it is awake, plugged in with a USB cable (address 192.168.2.15, not on a Mac) or on the same Wi-Fi, and has remote connection turned on in Developer tools. (%v)", addr, err)
 	}
 	defer cl.Close()
 	s, err := cl.NewSession()
