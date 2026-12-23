@@ -65,7 +65,7 @@ If you closed the page by accident, click the app in the Dock to bring it back.
 
 - **Screen** copies the front screen's files into `~/.local/share/callback-front`, edits that copy, and changes one user setting to point at it: `/desktop/lipstick-jolla-home/aux_display_view`. To undo it by hand, log in over SSH as `defaultuser` and run `dconf reset /desktop/lipstick-jolla-home/aux_display_view`. After an OS update, send your design again so it is rebuilt from the phone's new files; the app tells you when it is out of date, and stops without changing anything if the new files are too different to edit safely.
 - **Lights** writes the level to `/sys/class/leds/aw91xxx_led/brightness`, which the normal user may change. To keep it after a restart, it adds `~/.config/systemd/user/callback-front-leds.service`. **Back to Commodore's level** puts the old level back and removes that job.
-- **Audio** adds `~/.config/systemd/user/callback-front-usb-audio.service`, which runs `~/.local/share/callback-front/usb-audio.sh`. While a USB audio device is plugged in, it tells the sound system about it and moves every sound there. **Turn off** removes both files. Phone calls over USB headphones have not been tested yet.
+- **Audio** adds `~/.config/systemd/user/callback-front-usb-audio.service`, which runs `~/.local/share/callback-front/usb-audio.sh`. While a USB audio device is plugged in, it tells the sound system about it and moves every sound there. **Turn off** removes both files. Phone calls are heard in the headphones too.
 
 **Apps** uses the developer password to act as root, the same way you would by hand with `devel-su`:
 
