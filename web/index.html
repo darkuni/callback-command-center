@@ -55,7 +55,7 @@ button.main:hover:not(:disabled){background:#3d7de4}
 <form class="f" id="conn"><label>Phone's address<input id="host" required placeholder="192.168.2.15" autocomplete="off"></label><label>User<input id="user" required value="defaultuser" autocomplete="off"></label><label>SSH password<input id="pass" type="password" required autocomplete="off"></label><button id="go">Connect</button></form>
 <p class="note">Turn on Developer mode and remote connection in the phone's Settings > Developer tools; the password is shown there. With a USB cable (pick Developer mode on the phone's USB prompt) the address is 192.168.2.15. On Wi-Fi, use the address shown in Developer tools.</p>
 <div id="msg" role="status">Not connected.</div>
-<nav id="tabs" role="tablist"><button data-t="screen" class="on">Screen</button><button data-t="lights">Lights</button><button data-t="audio">Audio</button><button data-t="apps">Apps</button></nav>
+<nav id="tabs" role="tablist"><button data-t="screen" class="on">Screen</button><button data-t="lights">Lights</button><button data-t="audio">Audio</button><button data-t="touch">Touch</button><button data-t="apps">Apps</button></nav>
 <div class="pane" id="p_screen">
 <div class="left">
 <canvas id="view" width="720" height="900" aria-label="Front screen preview"></canvas>
@@ -96,6 +96,12 @@ button.main:hover:not(:disabled){background:#3d7de4}
 <div class="btns" style="margin-top:10px"><button id="usbon" disabled>Turn on</button><button id="usboff" disabled>Turn off</button></div>
 <p class="note" id="usbnote">Connect to your phone to see whether this is on.</p>
 </section>
+</section></div></div>
+<div class="pane one" id="p_touch" hidden><div>
+<section><h2>Sailfish gestures</h2>
+<p class="note">Brings back Sailfish's swipes on the home screen: in from the left or right edge to move between Home and Events, and down from the top for the top menu. Touch must be turned on in the phone's Settings.</p>
+<div class="btns" style="margin-top:10px"><button id="swon" disabled>Turn on</button><button id="swoff" disabled>Back to Commodore's setting</button></div>
+<p class="note" id="swnote">Connect to your phone to see whether this is on.</p>
 </section></div></div>
 <div class="pane one" id="p_apps" hidden><div>
 <section><div class="btns"><span class="seg" id="mode"><button data-m="install" class="on">Install</button><button data-m="remove">Remove</button></span></div>
@@ -191,12 +197,12 @@ function msg(t,c=""){$("msg").textContent=t;$("msg").className=c}
 let linked=false,canUndo=false,ledOK=false;
 const ledShow=()=>{const v=+$("led").value;$("ledv").value=Math.round(v/2.55)+"%"};$("led").oninput=ledShow;ledShow();
 const limShow=()=>$("usblimv").value=$("usblim").value+"%";$("usblim").oninput=limShow;limShow();
-async function call(path,body,busy,done){const bs=["go","send","load","undo","stock","ledset","ledtest","ledreset","led","usbon","usboff","usblim","getapps","inst","rm"].map($);bs.forEach(b=>b.disabled=true);msg(busy);
+async function call(path,body,busy,done){const bs=["go","send","load","undo","stock","ledset","ledtest","ledreset","led","usbon","usboff","usblim","swon","swoff","getapps","inst","rm"].map($);bs.forEach(b=>b.disabled=true);msg(busy);
  try{const r=await fetch("api/"+path,{method:"POST",headers:{"X-Token":token},body:JSON.stringify(body)}),j=await r.json();
   if(!r.ok){if(j.newkey&&confirm(j.error+"\n\nTrust it from now on?\n"+j.newkey)){return call(path,{...body,accept:j.newkey},busy,done)}throw Error(j.error)}
-  linked=true;canUndo=j.undo;ledOK=j.led>=0;if(ledOK&&path!="led")$("led").value=j.led;ledShow();$("usbnote").textContent=(j.usb?"On.":"Off.")+(j.usbIn?" Plugged in now: "+j.usbIn+".":" No USB audio device is plugged in.");$("lednote").textContent=!ledOK?"This phone's LED brightness cannot be changed from here.":"Now "+j.led+" of 255"+(j.kept?", kept after restarts":"")+". Commodore's level is 32. 0 turns the lights off completely.";S.phone=j.color||"red";draw();msg(await done(j),"good")}
+  linked=true;canUndo=j.undo;ledOK=j.led>=0;if(ledOK&&path!="led")$("led").value=j.led;ledShow();$("usbnote").textContent=(j.usb?"On.":"Off.")+(j.usbIn?" Plugged in now: "+j.usbIn+".":" No USB audio device is plugged in.");$("swnote").textContent=j.swipe?"On.":"Off, as Commodore ships it.";$("lednote").textContent=!ledOK?"This phone's LED brightness cannot be changed from here.":"Now "+j.led+" of 255"+(j.kept?", kept after restarts":"")+". Commodore's level is 32. 0 turns the lights off completely.";S.phone=j.color||"red";draw();msg(await done(j),"good")}
  catch(e){msg(e instanceof TypeError?"Callback Command Center has closed. Start it again.":e.message,"bad")}
- $("go").disabled=false;$("send").disabled=$("stock").disabled=$("load").disabled=!linked;$("undo").disabled=!linked||!canUndo;for(const i of["led","ledset","ledtest","ledreset"])$(i).disabled=!linked||!ledOK;for(const i of["usbon","usboff","usblim"])$(i).disabled=!linked;refresh()}
+ $("go").disabled=false;$("send").disabled=$("stock").disabled=$("load").disabled=!linked;$("undo").disabled=!linked||!canUndo;for(const i of["led","ledset","ledtest","ledreset"])$(i).disabled=!linked||!ledOK;for(const i of["usbon","usboff","usblim","swon","swoff"])$(i).disabled=!linked;refresh()}
 $("conn").onsubmit=e=>{e.preventDefault();linked=false;try{localStorage.cbHost=$("host").value}catch{}call("connect",{host:$("host").value,user:$("user").value,password:$("pass").value},"Connecting...",j=>"Connected. "+(j.stale?"The phone's firmware has been updated since your design was sent. Send it again to stay up to date.":{stock:"Its front screen is Commodore's.",editor:"Its front screen is a design from this app.",other:"Its front screen is custom, made some other way."}[j.mode]))};
 $("send").onclick=()=>call("apply",{lines:S.lines/100,ghosts:S.ghosts/100,color:S.color,image:S.src?bgCanvas().toDataURL("image/png").split(",")[1]:""},"Sending...",()=>"Sent. Close the phone and look at the front screen.");
 $("load").onclick=()=>{if(S.src&&!confirm("Replace the design you are working on with the one on the phone?"))return;
@@ -212,6 +218,8 @@ $("ledtest").onclick=()=>call("ledtest",{},"Flashing the LEDs...",()=>"Did the l
 $("ledreset").onclick=()=>call("ledreset",{},"Resetting the LEDs...",()=>"The LEDs are back at Commodore's level.");
 $("usbon").onclick=()=>call("usbon",{limit:+$("usblim").value},"Turning on USB headphones...",()=>"USB headphones are on. Plug them in and sound moves to them within a few seconds.");
 $("usboff").onclick=()=>call("usboff",{},"Turning off USB headphones...",()=>"USB headphones are off. Sound stays on the phone.");
+$("swon").onclick=()=>call("gestures",{on:true},"Turning on gestures...",()=>"Gestures are on. Swipe in from an edge of the home screen.");
+$("swoff").onclick=()=>call("gestures",{on:false},"Turning off gestures...",()=>"Gestures are off, as Commodore ships it.");
 $("stock").onclick=()=>call("restore",{},"Restoring...",()=>"Commodore's original screen is back.");
 const alive=token?new EventSource("alive?t="+token):null;
 // Tabs

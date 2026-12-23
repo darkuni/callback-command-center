@@ -23,3 +23,22 @@ func TestQuietPhone(t *testing.T) {
 	}
 	t.Log(err)
 }
+
+// Output and error output arrive from two goroutines; none may be lost.
+func TestLockedBuffer(t *testing.T) {
+	var b lockedBuffer
+	done := make(chan bool)
+	for g := 0; g < 2; g++ {
+		go func() {
+			for i := 0; i < 1000; i++ {
+				b.Write([]byte("x"))
+			}
+			done <- true
+		}()
+	}
+	<-done
+	<-done
+	if len(b.String()) != 2000 {
+		t.Fatal(len(b.String()))
+	}
+}

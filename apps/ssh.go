@@ -106,11 +106,43 @@ func (p *Phone) Run(cmd string) (string, error) {
 		return "", err
 	}
 	defer sess.Close()
-	var buf bytes.Buffer
+	var buf lockedBuffer
 	sess.Stdout = &buf
 	sess.Stderr = &buf
 	err = sess.Run(cmd)
 	return buf.String(), err
+}
+
+// lockedWriter lets the output and error output goroutines share a writer.
+type lockedWriter struct {
+	mu sync.Mutex
+	w  io.Writer
+}
+
+func (l *lockedWriter) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.w.Write(p)
+}
+
+// lockedBuffer collects output and error output together. The SSH library
+// copies the two in separate goroutines, and a plain bytes.Buffer shared by
+// both loses data now and then.
+type lockedBuffer struct {
+	mu sync.Mutex
+	b  bytes.Buffer
+}
+
+func (l *lockedBuffer) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.Write(p)
+}
+
+func (l *lockedBuffer) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.b.String()
 }
 
 // RunRoot runs a command as root via devel-su, answering the password prompt
@@ -131,10 +163,10 @@ func (p *Phone) RunRoot(script string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	var out bytes.Buffer
+	var out lockedBuffer
 	pr, pw := io.Pipe()
-	sess.Stdout = io.MultiWriter(&out, pw)
-	sess.Stderr = io.MultiWriter(&out, pw)
+	both := &lockedWriter{w: io.MultiWriter(&out, pw)}
+	sess.Stdout, sess.Stderr = both, both
 
 	// devel-su runs: devel-su sh -c '<script>' as root (the -c flag belongs to
 	// sh, not devel-su - devel-su itself takes a command to exec).

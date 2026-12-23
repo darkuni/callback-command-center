@@ -188,6 +188,29 @@ type Status struct {
 	Kept  bool   `json:"kept"`  // the LED level is set again at every start
 	USB   bool   `json:"usb"`   // USB headphone routing is turned on
 	USBIn string `json:"usbIn"` // name of the USB audio device plugged in now
+	Swipe bool   `json:"swipe"` // Sailfish's edge-swipe gestures are on
+}
+
+// gestureKey is the home screen's entry in the phone's per-app touch list.
+// Commodore sets it false, which also turns off Sailfish's edge swipes.
+const gestureKey = "/desktop/sailfish/touch_input/apps/lipstick-jolla"
+
+func setGestures(c Creds, on bool) error {
+	cmd := "dconf reset " + gestureKey
+	if on {
+		cmd = "dconf write " + gestureKey + " true"
+	}
+	r, err := run(c, cmd+`
+echo "@@NOW $(dconf read `+gestureKey+`)"
+echo "@@OK 1"
+`)
+	if err != nil {
+		return err
+	}
+	if on != (r["NOW"] == "true") {
+		return errors.New("The phone did not take the change.")
+	}
+	return nil
 }
 
 type stock struct{ display, text string }
@@ -205,6 +228,7 @@ echo "@@MADE $(cat "$(dirname "$V")/stock.sha" 2>/dev/null)"
 if [ -w "$LD/brightness" ]; then echo "@@LED $(cat "$LD/brightness")"; fi
 if [ -f "$U/callback-front-leds.service" ]; then echo "@@KEPT 1"; fi
 if [ -f "$U/callback-front-usb-audio.service" ]; then echo "@@USB 1"; fi
+echo "@@GESTURES $(dconf read `+gestureKey+`)"
 echo "@@USBIN $(awk -F' - ' '/USB-Audio/ {print $2; exit}' "$CARDS" 2>/dev/null)"
 echo "@@OK 1"
 `)
@@ -212,7 +236,7 @@ echo "@@OK 1"
 		return Status{}, stock{}, err
 	}
 	st := stock{unb64(r["DISPLAY"]), unb64(r["TEXT"])}
-	s := Status{Mode: "other", Color: r["COLOR"], Undo: r["UNDO"] != "", LED: -1, Kept: r["KEPT"] != "", USB: r["USB"] != "", USBIn: r["USBIN"]}
+	s := Status{Mode: "other", Color: r["COLOR"], Undo: r["UNDO"] != "", LED: -1, Kept: r["KEPT"] != "", USB: r["USB"] != "", USBIn: r["USBIN"], Swipe: r["GESTURES"] == "true"}
 	if v, err := strconv.Atoi(r["LED"]); err == nil {
 		s.LED = v
 	}

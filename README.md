@@ -4,6 +4,7 @@ One app for the Commodore Callback 8020. Connect once, then:
 
 - **Screen:** change what sits behind the clock on the front screen. Use your own picture, fade or remove the circuit lines and unlit segments, pick any text color, and preview it the way the phone shows color. Load the phone's design back, undo, or revert to Commodore's original.
 - **Lights:** dim, brighten or turn off the five notification LEDs. The level stays after a restart.
+- **Touch:** bring back Sailfish's edge-swipe gestures on the home screen.
 - **Audio:** send all sound to USB-C headphones or a USB DAC while one is plugged in, with a volume limit.
 - **Apps:** drag and drop to install `.apk`, split sets (`.xapk` `.apks` `.apkm`), an `.apk` with its `.obb`, or Sailfish `.rpm`. List and remove installed apps, with an optional backup first.
 
@@ -61,10 +62,11 @@ If you closed the page by accident, click the app in the Dock to bring it back.
 
 ## What it does to the phone
 
-**Screen, Lights and Audio** do not use root or change any system files.
+**Screen, Lights, Touch and Audio** do not use root or change any system files.
 
 - **Screen** copies the front screen's files into `~/.local/share/callback-front`, edits that copy, and changes one user setting to point at it: `/desktop/lipstick-jolla-home/aux_display_view`. To undo it by hand, log in over SSH as `defaultuser` and run `dconf reset /desktop/lipstick-jolla-home/aux_display_view`. After an OS update, send your design again so it is rebuilt from the phone's new files; the app tells you when it is out of date, and stops without changing anything if the new files are too different to edit safely.
 - **Lights** writes the level to `/sys/class/leds/aw91xxx_led/brightness`, which the normal user may change. To keep it after a restart, it adds `~/.config/systemd/user/callback-front-leds.service`. **Back to Commodore's level** puts the old level back and removes that job.
+- **Touch** sets one user setting, `/desktop/sailfish/touch_input/apps/lipstick-jolla`, to `true`. Commodore ships it as `false`, which also turns off the edge swipes. **Back to Commodore's setting** resets it.
 - **Audio** adds `~/.config/systemd/user/callback-front-usb-audio.service`, which runs `~/.local/share/callback-front/usb-audio.sh`. While a USB audio device is plugged in, it tells the sound system about it and moves every sound there. **Turn off** removes both files. Phone calls are heard in the headphones too.
 
 **Apps** uses the developer password to act as root, the same way you would by hand with `devel-su`:

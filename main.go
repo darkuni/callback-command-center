@@ -334,6 +334,13 @@ func (a *app) handler() http.Handler {
 		return usbOn(c, v.Limit)
 	}))
 	mux.HandleFunc("POST /api/usboff", act(func(c Creds, _ *http.Request) error { return usbOff(c) }))
+	mux.HandleFunc("POST /api/gestures", act(func(c Creds, r *http.Request) error {
+		var v struct{ On bool }
+		if err := json.NewDecoder(r.Body).Decode(&v); err != nil {
+			return err
+		}
+		return setGestures(c, v.On)
+	}))
 	mux.HandleFunc("POST /api/undo", act(func(c Creds, _ *http.Request) error { return undo(c) }))
 	a.appRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

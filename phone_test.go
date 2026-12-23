@@ -25,7 +25,7 @@ import (
 const dconfStub = `#!/bin/bash
 f="$HOME/dconf$(echo "$2" | tr / _)"
 case $1 in
- read) if [ -f "$f" ]; then cat "$f"; else case $2 in *view) echo "'/usr/share/feature-commodore/auxdisplay/AuxDisplay.qml'";; *) echo "'green'";; esac; fi;;
+ read) if [ -f "$f" ]; then cat "$f"; else case $2 in *view) echo "'/usr/share/feature-commodore/auxdisplay/AuxDisplay.qml'";; *lipstick-jolla) echo false;; *) echo "'green'";; esac; fi;;
  write) if [ -f "$HOME/deny" ]; then exit 0; fi; echo "$3" > "$f";;
  reset) rm -f "$f";;
 esac
@@ -74,20 +74,31 @@ func fakePhone(t *testing.T) (string, string) {
 				go ssh.DiscardRequests(reqs)
 				for n := range chans {
 					ch, rq, _ := n.Accept()
-					for r := range rq {
-						r.Reply(true, nil)
-						if r.Type == "exec" {
+					go func() {
+						pty := false
+						for r := range rq {
+							pty = pty || r.Type == "pty-req"
+							if r.Type != "exec" {
+								r.Reply(true, nil)
+								continue
+							}
 							cmd := exec.Command("setpriv", "--reuid=65534", "--regid=65534", "--clear-groups", "bash", "-c", string(r.Payload[4:]))
 							cmd.Env = []string{"HOME=" + home, "PATH=" + home + "/bin:" + os.Getenv("PATH"), "CB_LED_DIR=" + home + "/led", "CB_CARDS=" + home + "/cards"}
-							// Like sshd, do not wait for the client to close its input.
 							cmd.Dir, cmd.Stdout, cmd.Stderr = home, ch, ch.Stderr()
 							in, _ := cmd.StdinPipe()
-							go func() { io.Copy(in, ch); in.Close() }()
-							cmd.Run()
-							ch.SendRequest("exit-status", false, []byte{0, 0, 0, 0})
-							ch.Close()
+							r.Reply(cmd.Start() == nil, nil)
+							go func() { // like sshd, never wait for the client to close its input
+								io.Copy(in, ch)
+								in.Close()
+							}()
+							go func() {
+								cmd.Wait()
+								ch.CloseWrite()
+								ch.SendRequest("exit-status", false, []byte{0, 0, 0, 0})
+								ch.Close()
+							}()
 						}
-					}
+					}()
 				}
 			}()
 		}
@@ -345,7 +356,11 @@ func TestApps(t *testing.T) {
 		t.Fatal(c, b)
 	}
 	if c, b := do("apps", "", strings.NewReader(`{"source":"android"}`)); c != 200 || !strings.Contains(b, "com.example.game") {
-		t.Fatal(c, b)
+		lg, _ := os.ReadFile(home + "/android.log")
+		for len(ch) > 0 {
+			t.Log(<-ch)
+		}
+		t.Fatal(c, b, string(lg))
 	}
 	if c, b := do("apps", "", strings.NewReader(`{"source":"sailfish"}`)); c != 200 || !strings.Contains(b, "harbour-demo") {
 		t.Fatal(c, b)
@@ -373,5 +388,22 @@ func TestApps(t *testing.T) {
 	}
 	if b, _ := os.ReadFile(home + "/android.log"); !strings.Contains(string(b), "uninstall org.demo") {
 		t.Fatal(string(b))
+	}
+}
+
+func TestGestures(t *testing.T) {
+	if _, err := os.Stat("/usr/share/feature-commodore/auxdisplay/AuxDisplay.qml"); err != nil || os.Getuid() != 0 {
+		t.Skip("needs root and a copy of the phone's own files")
+	}
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	addr, _ := fakePhone(t)
+	c := Creds{Host: addr, User: "defaultuser", Password: "test"}
+	for _, on := range []bool{false, true, false} {
+		if err := setGestures(c, on); err != nil {
+			t.Fatal(err)
+		}
+		if s, _, err := inspect(c); err != nil || s.Swipe != on {
+			t.Fatal(on, s, err)
+		}
 	}
 }
