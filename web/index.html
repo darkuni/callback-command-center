@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Callback Command Center</title>
+<style>
+@font-face{font-family:Vfd;src:url(font.otf)}
+*{box-sizing:border-box}
+body{margin:0;background:#15171c;color:#e7e8ec;font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+main{max-width:1060px;margin:0 auto;padding:22px 24px 40px}
+.pane{display:grid;grid-template-columns:360px 1fr;gap:20px 36px}.pane[hidden]{display:none}.pane.one{grid-template-columns:minmax(0,720px)}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:14px}
+#tabs{display:flex;gap:4px;border-bottom:1px solid #30343e;margin:18px 0 6px}
+#tabs button{border-radius:8px 8px 0 0;border-bottom:0;padding:9px 20px;background:none;color:#aeb4c2;font-weight:600}
+#tabs button.on{background:#262a33;color:#e7e8ec;border-color:#434956}
+.seg{display:inline-flex;border:1px solid #434956;border-radius:7px;overflow:hidden}.seg button{border:0;border-radius:0}
+#drop{border:2px dashed #434956;border-radius:10px;padding:30px 16px;text-align:center;color:#aeb4c2;cursor:pointer}
+#drop.hot{border-color:#7db2ff;color:#e7e8ec;background:#1b2230}
+.file,.app{display:flex;gap:10px;align-items:center;padding:7px 11px;font-size:14px;border-bottom:1px solid #262a33}
+.file span:last-child,.app .ver{margin-left:auto;color:#aeb4c2;font-size:13px}.file a{color:#ff8a80;cursor:pointer;margin-left:10px}
+#applist{max-height:320px;overflow:auto;border:1px solid #30343e;border-radius:8px;margin-top:12px}.app[hidden]{display:none}
+#log{background:#0f1115;border:1px solid #30343e;border-radius:8px;padding:10px 12px;font:13px/1.45 ui-monospace,Menlo,Consolas,monospace;height:230px;overflow:auto;white-space:pre-wrap}
+#log .good{color:#7ee2a0}#log .bad{color:#ff8a80}#log .warn{color:#ffce73}#log .hdr{color:#7db2ff}
+.f input.wide{min-width:0}
+h1{font-size:21px;margin:0;font-weight:650}
+#bye{max-width:520px;margin:18vh auto;padding:0 24px;text-align:center}
+h2{font-size:14px;margin:0 0 10px;font-weight:650;color:#aeb4c2}
+section{border-top:1px solid #30343e;padding:14px 0 16px}
+.left{position:sticky;top:20px;align-self:start}
+#view{width:360px;height:450px;display:block;border-radius:10px;background:#000;cursor:grab;touch-action:none}
+#view.drag{cursor:grabbing}
+.drop{outline:3px dashed #7db2ff;outline-offset:4px}
+label.row{display:grid;grid-template-columns:150px 1fr 46px;gap:12px;align-items:center;margin:7px 0}
+label.row output{text-align:right;color:#aeb4c2;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:#7db2ff}
+label.chk{display:flex;gap:9px;align-items:center;margin:9px 0}
+input[type=checkbox]{accent-color:#7db2ff;width:17px;height:17px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+button{font:inherit;color:inherit;background:#262a33;border:1px solid #434956;border-radius:7px;padding:7px 13px;cursor:pointer}
+button:hover:not(:disabled){background:#313642}
+button:disabled{opacity:.45;cursor:default}
+button.on{border-color:#7db2ff;background:#22314a}
+button.main{background:#2f6fd6;border-color:#2f6fd6;color:#fff;font-weight:600}
+button.main:hover:not(:disabled){background:#3d7de4}
+:focus-visible{outline:2px solid #9cc4ff;outline-offset:2px}
+.sw{width:34px;height:34px;padding:0}
+.f{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;align-items:end}
+.f label{display:grid;gap:4px;font-size:13px;color:#aeb4c2}
+.f input{font:inherit;color:#e7e8ec;background:#0f1115;border:1px solid #434956;border-radius:7px;padding:7px 9px;width:100%}
+#msg{min-height:44px;margin:12px 0 0;padding:10px 12px;border-radius:7px;background:#1d2027}
+#msg.bad{background:#43201f}#msg.good{background:#173524}
+#warn{color:#ffce73;min-height:42px;margin:10px 0 0;font-size:14px}
+.note{color:#aeb4c2;font-size:13px;margin:6px 0 0}
+@media(max-width:860px){.pane{grid-template-columns:1fr}.left{position:static}.f{grid-template-columns:1fr}}
+</style></head><body><main>
+<header><h1>Callback Command Center</h1><button id="quit" title="Closes the app. Closing this browser tab does the same.">Quit</button></header>
+<form class="f" id="conn"><label>Phone's address<input id="host" required placeholder="192.168.2.15" autocomplete="off"></label><label>User<input id="user" required value="defaultuser" autocomplete="off"></label><label>SSH password<input id="pass" type="password" required autocomplete="off"></label><button id="go">Connect</button></form>
+<p class="note">Turn on Developer mode and remote connection in the phone's Settings > Developer tools; the password is shown there. With a USB cable (pick Developer mode on the phone's USB prompt) the address is 192.168.2.15. On Wi-Fi, use the address shown in Developer tools.</p>
+<div id="msg" role="status">Not connected.</div>
+<nav id="tabs" role="tablist"><button data-t="screen" class="on">Screen</button><button data-t="lights">Lights</button><button data-t="audio">Audio</button><button data-t="apps">Apps</button></nav>
+<div class="pane" id="p_screen">
+<div class="left">
+<canvas id="view" width="720" height="900" aria-label="Front screen preview"></canvas>
+<label class="chk"><input type="checkbox" id="panel" checked> Show it the way the phone's screen does</label>
+<p class="note">The phone makes dark colors much brighter, blue most of all. This view is an estimate based on a photo of a real one.</p>
+<p id="warn" role="status"></p>
+</div>
+<div>
+<section><h2>Background</h2>
+<div class="btns" id="bgs"><button data-bg="none">None</button><button data-bg="file">Choose a picture...</button><button data-bg="sunset">Sunset</button><button data-bg="stars">Stars</button><button data-bg="bars">Color bars</button></div>
+<input type="file" id="file" accept="image/*" hidden>
+<div id="img">
+<p class="note">You can drop a picture onto the preview. Drag to move it, scroll to zoom.</p>
+<div id="s1"></div>
+<label class="chk"><input type="checkbox" id="invert"> Negative (invert the colors)</label>
+<label class="chk"><input type="checkbox" id="bar"> Also darken behind the status row</label>
+<div class="btns" style="margin:10px 0 0"><button id="save">Save picture to PC</button></div>
+</div></section>
+<section><h2>Commodore's design</h2><div id="s2"></div></section>
+<section><h2>Text color</h2><div class="btns" id="cols"></div><p class="note" id="colnote"></p></section>
+<section><h2>Send it</h2>
+<div class="btns"><button class="main" id="send" disabled>Send to phone</button><button id="load" disabled>Load from phone</button><button id="undo" disabled>Undo last change</button><button id="stock" disabled>Revert to Commodore's original</button></div>
+<p class="note">Unofficial, and use at your own risk. It could stop working at any time, and an OS update or factory reset will remove your image.</p>
+</section></div></div>
+<div class="pane one" id="p_lights" hidden><div>
+<section><h2>Notification LEDs</h2>
+<p class="note">The five colored lights that flash for calls, charging and notifications. Changes go to the phone right away, after you connect below.</p>
+<label class="row"><span>Brightness</span><input type="range" min="0" max="255" id="led" disabled><output id="ledv"></output></label>
+<div class="btns" style="margin-top:10px"><button id="ledset" disabled>Set on phone</button><button id="ledtest" disabled>Play a test flash</button><button id="ledreset" disabled>Back to Commodore's level</button></div>
+<p class="note" id="lednote">Connect to your phone to see its current level. Commodore's level is 32. 0 turns the lights off completely.</p>
+</section>
+</div></div>
+<div class="pane one" id="p_audio" hidden><div>
+<section><h2>USB headphones</h2>
+<p class="note">Sends all sound to USB-C headphones or a USB DAC while one is plugged in, and back to the phone when you unplug it. Not tested yet with phone calls.</p>
+<label class="row"><span>Volume limit</span><input type="range" min="5" max="100" value="50" id="usblim" disabled><output id="usblimv"></output></label>
+<p class="note">Caps how loud USB headphones can get. The phone's volume buttons still work below it. Start low: some DACs are very loud.</p>
+<div class="btns" style="margin-top:10px"><button id="usbon" disabled>Turn on</button><button id="usboff" disabled>Turn off</button></div>
+<p class="note" id="usbnote">Connect to your phone to see whether this is on.</p>
+</section>
+</section></div></div>
+<div class="pane one" id="p_apps" hidden><div>
+<section><div class="btns"><span class="seg" id="mode"><button data-m="install" class="on">Install</button><button data-m="remove">Remove</button></span></div>
+<div id="m_install">
+<div id="drop" tabindex="0"><b>Drop apps here</b>, or click to choose files<p class="note">.apk, split sets (.xapk .apks .apkm), an .apk together with its .obb, or a Sailfish .rpm</p></div>
+<input id="picker" type="file" multiple hidden accept=".apk,.xapk,.apks,.apkm,.obb,.rpm">
+<div id="filelist"></div>
+<div class="btns" style="margin-top:12px"><button class="main" id="inst" disabled>Install to phone</button><button id="clear">Clear list</button></div>
+</div>
+<div id="m_remove" hidden>
+<div class="btns"><span class="seg" id="src"><button data-s="android" class="on">Android apps</button><button data-s="sailfish">Sailfish apps</button></span><button id="getapps" disabled>Show installed apps</button></div>
+<input id="filter" placeholder="Filter" autocomplete="off" style="font:inherit;color:#e7e8ec;background:#0f1115;border:1px solid #434956;border-radius:7px;padding:7px 9px;width:100%">
+<div id="applist"><p class="note" style="padding:10px">Connect, then press Show installed apps.</p></div>
+<label class="chk"><input type="checkbox" id="backup"> Back up first (Android apps are copied to a CallbackCommandCenter-backups folder on this computer)</label>
+<div class="btns"><button class="main" id="rm" disabled>Remove selected</button><button id="selnone">Clear selection</button></div>
+</div></section>
+<section><h2>Log</h2><div id="log" aria-live="polite"></div>
+<p class="note">Installing and removing need the phone's developer password; the app uses the one you connected with.</p></section>
+</div></div></main>
+<script>
+const $=i=>document.getElementById(i),W=128,H=160,token=location.hash.slice(1);
+const PAL={red:"#eb0000",orange:"#ff6800",yellow:"#f5c000",green:"#18c418",blue:"#00b4fb",white:"#ffd8a0"};
+const D={zoom:100,bright:100,sat:100,blue:0,cut:20,back:0,lines:0,ghosts:0};
+const S={...D,bg:"none",x:.5,y:.5,color:"",phone:"red",src:null};
+const sliders={s1:[["zoom","Zoom",100,400],["bright","Brightness",0,150],["sat","Color strength",0,200],["blue","Cut blue",0,100],["cut","Force dark to black",0,100],["back","Darken behind clock",0,100]],s2:[["lines","Circuit lines",0,100],["ghosts","Unlit segments",0,100]]};
+for(const g in sliders)for(const[k,n,a,b]of sliders[g]){const l=document.createElement("label");l.className="row";l.innerHTML=`<span>${n}</span><input type="range" min="${a}" max="${b}" id="r_${k}"><output></output>`;$(g).append(l);l.children[1].oninput=e=>{S[k]=+e.target.value;draw()}}
+const mk=(w,h)=>{const c=document.createElement("canvas");c.width=w;c.height=h;return c};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),css=(c,a=1)=>`rgba(${c.map(v=>Math.round(v))},${a})`;
+function preset(n){const c=mk(256,320),g=c.getContext("2d");g.scale(2,2);
+ if(n=="sunset"){g.fillStyle="#000";g.fillRect(0,0,W,H);const s=g.createLinearGradient(0,60,0,115);s.addColorStop(0,"#78501e");s.addColorStop(1,"#78101e");g.fillStyle=s;g.beginPath();g.arc(64,96,34,0,7);g.fill();g.fillStyle="#000";for(let y=84;y<115;y+=6)g.fillRect(0,y,W,2);g.fillRect(0,115,W,45);g.strokeStyle="#003c5a";g.beginPath();for(let i=-9;i<10;i++){g.moveTo(64+i*6,115);g.lineTo(64+i*26,160)}for(let y=115.5,s=2;y<160;y+=s,s*=1.5){g.moveTo(0,y);g.lineTo(W,y)}g.stroke()}
+ if(n=="stars"){g.fillStyle="#000";g.fillRect(0,0,W,H);let r=7;const R=()=>(r=r*16807%2147483647)/2147483647;for(let i=0;i<120;i++){const v=40+R()*110|0;g.fillStyle=`rgb(${v},${v},${v*.8|0})`;const s=R()>.88?2:1;g.fillRect(R()*W|0,R()*H|0,s,s)}}
+ if(n=="bars"){g.fillStyle="#000";g.fillRect(0,0,W,H);["#701010","#703808","#686008","#106010","#083c60"].forEach((c,i)=>{g.fillStyle=c;g.fillRect(0,122+i*6,W,5)})}
+ return c}
+// Shrinks in halves so that big photos stay clean at 128 pixels wide.
+function shrink(im){let w=im.width,h=im.height,c=im;while(w>1100||h>1100){w=w/2|0;h=h/2|0;const n=mk(w,h);n.getContext("2d").drawImage(c,0,0,w,h);c=n}return c}
+function fit(){const s=Math.max(W/S.src.width,H/S.src.height)*S.zoom/100;return[S.src.width*s,S.src.height*s]}
+function bgCanvas(){const c=mk(W,H),g=c.getContext("2d",{willReadFrequently:true});g.fillStyle="#000";g.fillRect(0,0,W,H);if(!S.src)return c;
+ const[w,h]=fit();let src=S.src,sw=src.width,sh=src.height;while(sw>w*2){const n=mk(sw=Math.max(1,sw/2|0),sh=Math.max(1,sh/2|0));n.getContext("2d").drawImage(src,0,0,sw,sh);src=n}
+ g.imageSmoothingQuality="high";g.drawImage(src,(W-w)*S.x,(H-h)*S.y,w,h);
+ const d=g.getImageData(0,0,W,H),p=d.data,inv=$("invert").checked,bar=$("bar").checked,cl=v=>v<0?0:v>255?255:v;
+ for(let i=0;i<p.length;i+=4){let v=[p[i],p[i+1],p[i+2]];if(inv)v=v.map(x=>255-x);const l=.3*v[0]+.59*v[1]+.11*v[2];v=v.map(x=>cl((l+(x-l)*S.sat/100)*S.bright/100));v[2]*=1-S.blue/100;
+  const y=(i/4/W)|0;let k=1;if((y>=48&&y<128)||(bar&&y>=6&&y<30))k=1-S.back/100;
+  v=v.map(x=>x*k);const z=Math.max(...v)<S.cut;for(let j=0;j<3;j++)p[i+j]=z?0:v[j]}
+ g.putImageData(d,0,0);return c}
+// Estimate of the panel from one daylight photo: red and green lifted, blue jumping to near full.
+const rg=v=>255*Math.pow(v/255,.48),bl=v=>v<14?v:v<20?14+(v-14)*32:206+(v-20)*49/235;
+const LR=Uint8ClampedArray.from({length:256},(_,i)=>rg(i)),LB=Uint8ClampedArray.from({length:256},(_,i)=>bl(i));
+const F={time:[24,37,28/22.2,.65,1,-7],date:[13,22,14/13.2,.3,0,-3],status:[9,13,1.37,.25,0,-1]},ALL=[..."0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
+function glyph(g,ch,x,y,f,fat){const[,sz,ys,wt,ox,oy]=F[f];g.save();g.translate(x+ox,y+oy);g.font=sz+"px Vfd";const a=g.measureText("0").fontBoundingBoxAscent;const at=(dx,dy)=>{g.save();g.translate(dx,dy);g.scale(1,ys);g.fillText(ch,0,a);g.restore()};at(0,0);if(fat)for(let i=0;i<8;i++)at(Math.cos(i*Math.PI/4)*wt,Math.sin(i*Math.PI/4)*wt);g.restore()}
+const cur=()=>S.color||PAL[S.phone]||PAL.red;
+function draw(){
+ for(const g in sliders)for(const[k]of sliders[g]){const i=$("r_"+k);i.value=S[k];i.nextElementSibling.value=S[k]+(k=="cut"?"":"%")}
+ $("img").hidden=!S.src;for(const b of $("bgs").children)b.classList.toggle("on",b.dataset.bg==S.bg);
+ for(const b of $("cols").querySelectorAll("button"))b.classList.toggle("on",(b.dataset.c||"")==S.color);
+ $("colnote").textContent=S.color?"Your own color replaces the phone's Outer display color setting.":"Follows Settings > Display > Outer display color on the phone"+(S.phone=="rainbow"?" (rainbow; shown here in red).":".");
+ const K=900/H,c=mk(720,900),g=c.getContext("2d"),bg=bgCanvas(),L=rgb(cur()),un=L.map(v=>v*.5),tr=L.map(v=>v*.7),now=new Date;
+ g.imageSmoothingEnabled=false;g.drawImage(bg,0,0,720,900);g.scale(K,K);
+ if(S.lines){const o=S.lines/100*.85,t=(a,p)=>{g.strokeStyle=css(tr,Math.min(1,a*1.4)*o);g.beginPath();g.moveTo(p[0]+.5,p[1]+.5);for(let i=2;i<p.length;i+=2)g.lineTo(p[i]+.5,p[i+1]+.5);g.stroke()};g.lineWidth=1;
+  for(let i=0;i<5;i++){const d=i*3;t(.4,[6,34+d,14+d,34+d,18+d,38+d,18+d,50]);t(.4,[122,132-d,112-d,132-d,104-d,124-d,104-d,111]);t(.43,[8+i*4,143,8+i*4,132,20+i*4,120,20+i*4,115])}
+  t(.68,[8,31,119,31]);for(let x=10;x<=30;x+=5)t(.74,[x,26,x,28,x+3,31]);t(.62,[6,57,16,57,20,61,24,61]);t(.62,[122,57,116,57,112,61,108,61]);
+  [29,42,81,94].forEach((a,i)=>{const e=a+(i<2?-2:2);t(.56,[a,69,a,71,e,73,e,75])});
+  for(let x=26;x<109;x+=13){g.fillStyle=css(un,.55*o);g.fillRect(x,48,2,1);g.fillRect(x,111,2,1);t(.43,[x,49,x,51]);t(.43,[x,112,x,115])}
+  g.strokeStyle=css(L.map(v=>v*.53),.455*o);for(const[x,y]of[[7,7],[7,153],[121,7],[121,153]]){g.beginPath();g.arc(x,y,1.3,0,7);g.stroke()}}
+ const text=(s,x,y,f)=>{const st=F[f][0];if(S.ghosts){const q=mk(720,900),h=q.getContext("2d");h.scale(K,K);h.fillStyle=css(un);[...s].forEach((_,i)=>ALL.forEach(a=>glyph(h,a,x+i*st,y,f)));g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=.47*S.ghosts/100;g.drawImage(q,0,0);g.restore()}
+  g.fillStyle=css(L);[...s].forEach((a,i)=>glyph(g,a,x+i*st,y,f,true))};
+ for(let i=0;i<5;i++){g.fillStyle=i<4?css(L):css(un,.5);g.fillRect(9+i*5,22-i*3,3,3+i*3)}
+ text("85",60,11,"status");g.strokeStyle=g.fillStyle=css(L);g.lineWidth=1;g.strokeRect(78.5,11.5,2,3);g.strokeRect(82.5,20.5,2,3);g.lineWidth=1.6;g.beginPath();g.moveTo(79,23.5);g.lineTo(84.5,13);g.stroke();g.lineWidth=1;g.strokeRect(92.5,11.5,22,13);g.fillRect(115,15,3,6);for(let i=0;i<4;i++)g.fillRect(94.5+i*5,14,3,8);
+ const two=v=>String(v).padStart(2,"0");text(two(now.getDate())+"-"+["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"][now.getMonth()],26,53,"date");
+ [...two(now.getHours())+two(now.getMinutes())].forEach((a,i)=>text(a,[10,34,70,94][i],77,"time"));g.fillStyle=css(L);g.fillRect(61,86,2,2);g.fillRect(61,97,2,2);
+ const v=$("view").getContext("2d");
+ if($("panel").checked){const o=c.getContext("2d"),d=o.getImageData(0,0,720,900),p=d.data;for(let i=0;i<p.length;i+=4){p[i]=LR[p[i]];p[i+1]=LR[p[i+1]];p[i+2]=LB[p[i+2]]}v.putImageData(d,0,0)}else v.drawImage(c,0,0);
+ // Contrast of the text against the picture behind the date and time.
+ const lum=(r,g,b)=>{const f=x=>(x/=255)<=.04?x/12.92:((x+.055)/1.055)**2.4;return .2126*f(r)+.7152*f(g)+.0722*f(b)},px=bg.getContext("2d").getImageData(10,52,108,56).data,ls=[];
+ for(let i=0;i<px.length;i+=4)ls.push(lum(LR[px[i]],LR[px[i+1]],LB[px[i+2]]));ls.sort((a,b)=>a-b);const hi=ls[ls.length*.8|0],T=lum(LR[L[0]],LR[L[1]],LB[L[2]]),r=(Math.max(T,hi)+.05)/(Math.min(T,hi)+.05);
+ $("warn").textContent=r<1.8?"The clock will be hard to read on this picture. Lower the brightness, cut blue, or darken behind the clock.":""}
+function setBg(n,src){S.bg=n;S.src=src;S.x=S.y=.5;Object.assign(S,{zoom:100});draw()}
+async function load(f){if(!f)return;try{setBg("file",shrink(await createImageBitmap(f)))}catch{msg("That file could not be opened as a picture.","bad")}}
+$("bgs").onclick=e=>{const n=e.target.dataset.bg;if(!n)return;n=="file"?$("file").click():setBg(n,n=="none"?null:preset(n))};
+$("file").onchange=e=>{load(e.target.files[0]);e.target.value=""};
+for(const i of["invert","bar","panel"])$(i).onchange=draw;
+// A drop anywhere goes to the tab in view: a picture on Screen, apps on Apps.
+const on=t=>!$("p_"+t).hidden;
+document.ondragover=e=>{e.preventDefault();if(on("screen"))$("view").classList.add("drop")};document.ondragleave=()=>$("view").classList.remove("drop");
+document.ondrop=e=>{e.preventDefault();$("view").classList.remove("drop");if(on("screen"))load(e.dataTransfer.files[0]);else if(on("apps")){$("mode").children[0].click();addFiles(e.dataTransfer.files)}};
+let drag;const V=$("view");V.onpointerdown=e=>{if(!S.src)return;drag=[e.clientX,e.clientY];V.setPointerCapture(e.pointerId);V.classList.add("drag")};
+V.onpointermove=e=>{if(!drag)return;const[w,h]=fit(),z=V.clientWidth/W,m=(d,o)=>Math.abs(o)<.5?0:d/z/o,k=v=>Math.min(1,Math.max(0,v));S.x=k(S.x+m(e.clientX-drag[0],W-w));S.y=k(S.y+m(e.clientY-drag[1],H-h));drag=[e.clientX,e.clientY];draw()};
+V.onpointerup=V.onpointercancel=()=>{drag=null;V.classList.remove("drag")};
+V.addEventListener("wheel",e=>{if(!S.src)return;e.preventDefault();S.zoom=Math.round(Math.min(400,Math.max(100,S.zoom*(e.deltaY<0?1.08:1/1.08))));draw()},{passive:false});
+{const b=document.createElement("button");b.textContent="Phone's setting";b.onclick=()=>{S.color="";draw()};$("cols").append(b);
+for(const n in PAL){const s=document.createElement("button");s.className="sw";s.style.background=PAL[n];s.dataset.c=PAL[n];s.title=n;s.setAttribute("aria-label",n);s.onclick=()=>{S.color=PAL[n];draw()};$("cols").append(s)}
+const p=document.createElement("input");p.type="color";p.value="#ffffff";p.className="sw";p.title="Any color";p.setAttribute("aria-label","Any color");p.style.cssText="width:46px;height:34px;background:none;border:0;cursor:pointer";p.oninput=()=>{S.color=p.value;draw()};$("cols").append(p)}
+function msg(t,c=""){$("msg").textContent=t;$("msg").className=c}
+let linked=false,canUndo=false,ledOK=false;
+const ledShow=()=>{const v=+$("led").value;$("ledv").value=Math.round(v/2.55)+"%"};$("led").oninput=ledShow;ledShow();
+const limShow=()=>$("usblimv").value=$("usblim").value+"%";$("usblim").oninput=limShow;limShow();
+async function call(path,body,busy,done){const bs=["go","send","load","undo","stock","ledset","ledtest","ledreset","led","usbon","usboff","usblim","getapps","inst","rm"].map($);bs.forEach(b=>b.disabled=true);msg(busy);
+ try{const r=await fetch("api/"+path,{method:"POST",headers:{"X-Token":token},body:JSON.stringify(body)}),j=await r.json();
+  if(!r.ok){if(j.newkey&&confirm(j.error+"\n\nTrust it from now on?\n"+j.newkey)){return call(path,{...body,accept:j.newkey},busy,done)}throw Error(j.error)}
+  linked=true;canUndo=j.undo;ledOK=j.led>=0;if(ledOK&&path!="led")$("led").value=j.led;ledShow();$("usbnote").textContent=(j.usb?"On.":"Off.")+(j.usbIn?" Plugged in now: "+j.usbIn+".":" No USB audio device is plugged in.");$("lednote").textContent=!ledOK?"This phone's LED brightness cannot be changed from here.":"Now "+j.led+" of 255"+(j.kept?", kept after restarts":"")+". Commodore's level is 32. 0 turns the lights off completely.";S.phone=j.color||"red";draw();msg(await done(j),"good")}
+ catch(e){msg(e instanceof TypeError?"Callback Command Center has closed. Start it again.":e.message,"bad")}
+ $("go").disabled=false;$("send").disabled=$("stock").disabled=$("load").disabled=!linked;$("undo").disabled=!linked||!canUndo;for(const i of["led","ledset","ledtest","ledreset"])$(i).disabled=!linked||!ledOK;for(const i of["usbon","usboff","usblim"])$(i).disabled=!linked;refresh()}
+$("conn").onsubmit=e=>{e.preventDefault();linked=false;try{localStorage.cbHost=$("host").value}catch{}call("connect",{host:$("host").value,user:$("user").value,password:$("pass").value},"Connecting...",j=>"Connected. "+(j.stale?"The phone's firmware has been updated since your design was sent. Send it again to stay up to date.":{stock:"Its front screen is Commodore's.",editor:"Its front screen is a design from this app.",other:"Its front screen is custom, made some other way."}[j.mode]))};
+$("send").onclick=()=>call("apply",{lines:S.lines/100,ghosts:S.ghosts/100,color:S.color,image:S.src?bgCanvas().toDataURL("image/png").split(",")[1]:""},"Sending...",()=>"Sent. Close the phone and look at the front screen.");
+$("load").onclick=()=>{if(S.src&&!confirm("Replace the design you are working on with the one on the phone?"))return;
+ call("load",{},"Loading from the phone...",async j=>{const d=j.design;let im=null;
+  if(d.image)im=shrink(await createImageBitmap(await(await fetch("data:image/png;base64,"+d.image)).blob()));
+  // The picture already has its adjustments in it, so start them all at neutral.
+  Object.assign(S,D,{cut:0,lines:Math.round(d.lines*100),ghosts:Math.round(d.ghosts*100),color:d.color});$("invert").checked=$("bar").checked=false;
+  setBg(im?"phone":"none",im);return im?"Loaded the phone's picture and settings.":"Loaded the phone's settings. It has no background picture."})};
+$("save").onclick=()=>{const a=document.createElement("a");a.href=bgCanvas().toDataURL("image/png");a.download="callback-front-screen.png";a.click()};
+$("undo").onclick=()=>call("undo",{},"Undoing...",j=>j.mode=="stock"?"Undone. Commodore's original screen is back.":"Undone. The phone is showing its earlier screen again.");
+$("ledset").onclick=()=>call("led",{level:+$("led").value},"Setting the LEDs...",()=>"LEDs set. They stay at this level after a restart too.");
+$("ledtest").onclick=()=>call("ledtest",{},"Flashing the LEDs...",()=>"Did the lights flash blue? That's the brightness they'll use.");
+$("ledreset").onclick=()=>call("ledreset",{},"Resetting the LEDs...",()=>"The LEDs are back at Commodore's level.");
+$("usbon").onclick=()=>call("usbon",{limit:+$("usblim").value},"Turning on USB headphones...",()=>"USB headphones are on. Plug them in and sound moves to them within a few seconds.");
+$("usboff").onclick=()=>call("usboff",{},"Turning off USB headphones...",()=>"USB headphones are off. Sound stays on the phone.");
+$("stock").onclick=()=>call("restore",{},"Restoring...",()=>"Commodore's original screen is back.");
+const alive=token?new EventSource("alive?t="+token):null;
+// Tabs
+for(const b of $("tabs").children)b.onclick=()=>{for(const x of $("tabs").children){x.classList.toggle("on",x==b);$("p_"+x.dataset.t).hidden=x!=b}};
+try{if(localStorage.cbHost)$("host").value=localStorage.cbHost}catch{}
+// Apps
+let files=[],list=[],source="android",busy=false;
+function logLine(t){const d=document.createElement("div");d.className=/^---/.test(t)?"hdr":/FAIL|Error|failed:|could not/i.test(t)&&!/ 0 failed/.test(t)?"bad":/^Note|skipping/i.test(t)?"warn":/Finished|Found|Success/i.test(t)?"good":"";d.textContent=t;$("log").append(d);$("log").scrollTop=1e9}
+if(alive)alive.onmessage=e=>{let v;try{v=JSON.parse(e.data)}catch{return}if(v=="@@DONE@@"){busy=false;refresh();if(source&&!$("m_remove").hidden&&list.length)getApps()}else logLine(v)};
+function refresh(){$("inst").disabled=!(linked&&files.length&&!busy);$("rm").disabled=!(linked&&!busy&&$("applist").querySelector("input:checked"));$("getapps").disabled=!linked||busy}
+for(const b of $("mode").children)b.onclick=()=>{for(const x of $("mode").children){x.classList.toggle("on",x==b);$("m_"+x.dataset.m).hidden=x!=b}};
+for(const b of $("src").children)b.onclick=()=>{source=b.dataset.s;for(const x of $("src").children)x.classList.toggle("on",x==b);list=[];showApps()};
+const human=n=>{const u=["B","KB","MB","GB"];let i=0;while(n>=1024&&i<3){n/=1024;i++}return n.toFixed(i?1:0)+" "+u[i]};
+function showFiles(){$("filelist").replaceChildren(...files.map((f,i)=>{const d=document.createElement("div");d.className="file";d.innerHTML="<span></span><span></span>";d.children[0].textContent=f.name;d.children[1].textContent=human(f.size);const x=document.createElement("a");x.textContent="remove";x.onclick=()=>{files.splice(i,1);showFiles()};d.children[1].append(x);return d}));refresh()}
+const addFiles=l=>{files.push(...l);showFiles()};
+$("drop").onclick=()=>$("picker").click();$("drop").onkeydown=e=>{if(e.key=="Enter"||e.key==" "){e.preventDefault();$("picker").click()}};
+$("picker").onchange=e=>{addFiles(e.target.files);e.target.value=""};
+$("drop").ondragover=e=>{e.preventDefault();e.stopPropagation();$("drop").classList.add("hot")};$("drop").ondragleave=()=>$("drop").classList.remove("hot");
+$("drop").ondrop=e=>{e.preventDefault();e.stopPropagation();$("drop").classList.remove("hot");addFiles(e.dataTransfer.files)};
+$("clear").onclick=()=>{files=[];showFiles()};
+async function post(path,body,json=true){const r=await fetch("api/"+path,{method:"POST",headers:json?{"X-Token":token,"Content-Type":"application/json"}:{"X-Token":token},body:json?JSON.stringify(body):body}),j=await r.json();if(!r.ok)throw Error(j.error);return j}
+$("inst").onclick=async()=>{busy=true;refresh();const fd=new FormData;files.forEach(f=>fd.append("files",f,f.name));logLine("Sending "+files.length+" file(s)...");
+ try{await post("install",fd,false);files=[];showFiles()}catch(e){logLine("Error: "+(e instanceof TypeError?"Callback Command Center has closed.":e.message));busy=false;refresh()}};
+function showApps(){const box=$("applist");if(!list.length){box.innerHTML='<p class="note" style="padding:10px">Nothing to show yet.</p>';refresh();return}
+ box.replaceChildren(...list.map((a,i)=>{const l=document.createElement("label");l.className="app";l.dataset.id=a.id.toLowerCase();l.innerHTML='<input type="checkbox"><span></span><span class="ver"></span>';l.children[0].dataset.i=i;l.children[0].onchange=refresh;l.children[1].textContent=a.id;l.children[2].textContent=a.version||"";return l}));filter();refresh()}
+function filter(){const q=$("filter").value.toLowerCase();for(const r of $("applist").querySelectorAll(".app"))r.hidden=q&&!r.dataset.id.includes(q)}
+$("filter").oninput=filter;
+async function getApps(){$("getapps").disabled=true;try{list=(await post("apps",{source})).apps||[];showApps()}catch(e){logLine("Error: "+e.message);refresh()}}
+$("getapps").onclick=getApps;
+$("selnone").onclick=()=>{for(const c of $("applist").querySelectorAll("input"))c.checked=false;refresh()};
+$("rm").onclick=async()=>{const sel=[...$("applist").querySelectorAll("input:checked")].map(c=>list[+c.dataset.i]),bk=$("backup").checked;
+ if(!confirm("Remove "+sel.length+" app(s) from the phone?"+(bk?" They are backed up first.":" There is no backup.")))return;
+ busy=true;refresh();logLine("Removing "+sel.length+" app(s)...");try{await post("uninstall",{apps:sel,backup:bk})}catch(e){logLine("Error: "+e.message);busy=false;refresh()}};
+$("quit").onclick=async()=>{$("quit").disabled=true;try{await fetch("api/quit",{method:"POST",headers:{"X-Token":token}})}catch{}
+ alive&&alive.close();clearInterval(tick);document.body.innerHTML='<div id="bye"><h1>Callback Command Center has closed</h1><p>Your phone keeps everything you sent. You can close this tab.</p></div>';window.close()};
+document.fonts.load("37px Vfd").then(draw,draw);draw();const tick=setInterval(draw,20000);
+</script></body></html>

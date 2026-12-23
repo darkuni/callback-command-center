@@ -1,0 +1,91 @@
+# Callback Command Center
+
+One app for the Commodore Callback 8020. Connect once, then:
+
+- **Screen:** change what sits behind the clock on the front screen. Use your own picture, fade or remove the circuit lines and unlit segments, pick any text color, and preview it the way the phone shows color. Load the phone's design back, undo, or revert to Commodore's original.
+- **Lights:** dim, brighten or turn off the five notification LEDs. The level stays after a restart.
+- **Audio:** send all sound to USB-C headphones or a USB DAC while one is plugged in, with a volume limit.
+- **Apps:** drag and drop to install `.apk`, split sets (`.xapk` `.apks` `.apkm`), an `.apk` with its `.obb`, or Sailfish `.rpm`. List and remove installed apps, with an optional backup first.
+
+It is one file. There is nothing to install, on the computer or the phone.
+
+**[Download the latest version](https://github.com/darkuni/Callback-Command-Center/releases/latest)**
+
+- `CallbackCommandCenter-windows-x64.exe` - Windows
+- `CallbackCommandCenter-linux-x64` - Steam Deck / SteamOS and desktop Linux
+- `CallbackCommandCenter-linux-arm64` - ARM Linux, such as the Steam Frame
+- `CallbackCommandCenter-mac-universal.dmg` - Mac, macOS 11 or later. One app for both Apple silicon and Intel Macs.
+
+This replaces the [Callback Front Screen Editor](https://github.com/darkuni/Callback-Front-Screen-Editor) and the [Callback Sideloader](https://github.com/darkuni/callback-sideloader). Both still work, and what they put on your phone carries over.
+
+## Read this first
+
+**Use this at your own risk.** This is an unofficial tool, provided as is, with no warranty of any kind. You are responsible for what you do with your phone.
+
+- **It could stop working at any time.** It depends on how the phone's software works today, and Commodore or Jolla can change that without notice.
+- **An OS update or factory reset will remove your changes.** Expect to send your screen design again afterward, and keep copies of your picture and of the apps you install.
+- **Developer mode is required.** It turns on remote access (SSH) to your phone. Use a strong password, only connect on a network you trust, and turn remote connection back off when you are done. Your changes stay.
+
+## Set up the phone (once)
+
+1. Open **Settings > Developer tools**.
+2. Turn on **Developer mode** and accept the warning. The phone may need to be online to finish.
+3. Turn on **Remote connection**. This enables SSH.
+4. Set a password and save it.
+5. To install apps, also turn on **Allow untrusted software**.
+
+## Use it
+
+1. Run the app. It opens in your web browser.
+   - **Windows:** double-click the `.exe`. Windows may warn that the publisher is unknown, because the app is not signed.
+   - **Mac:** see [Mac: first run](#mac-first-run).
+   - **Linux and Steam Deck (Desktop Mode):** right-click the file, choose Properties > Permissions, allow it to run, then double-click it.
+2. Connect the phone one of two ways:
+   - **USB cable:** plug it in and pick **Developer mode** on the phone's USB prompt. The address is `192.168.2.15`.
+   - **Wi-Fi:** put the phone and computer on the same network and use the address shown in Developer tools.
+3. Type the address and password, press **Connect**, and use the tabs.
+
+When you are done, press **Quit** at the top right, or just close the browser tab. The app shuts down a few seconds later.
+
+### Mac: first run
+
+macOS asks for two approvals the first time, because the app is not signed with an Apple certificate.
+
+1. Open the `.dmg`, drag the app to Applications, and open it from there. macOS blocks it.
+2. Go to **System Settings > Privacy & Security**, scroll down, and choose **Open Anyway**.
+3. When you connect to the phone, macOS asks to let the app find devices on your local network. Choose **Allow**.
+
+If it still cannot reach the phone, open **System Settings > Privacy & Security > Local Network** and turn the app on. Then quit the app and open it again.
+
+If you closed the page by accident, click the app in the Dock to bring it back.
+
+## What it does to the phone
+
+**Screen, Lights and Audio** do not use root or change any system files.
+
+- **Screen** copies the front screen's files into `~/.local/share/callback-front`, edits that copy, and changes one user setting to point at it: `/desktop/lipstick-jolla-home/aux_display_view`. To undo it by hand, log in over SSH as `defaultuser` and run `dconf reset /desktop/lipstick-jolla-home/aux_display_view`. After an OS update, send your design again so it is rebuilt from the phone's new files; the app tells you when it is out of date, and stops without changing anything if the new files are too different to edit safely.
+- **Lights** writes the level to `/sys/class/leds/aw91xxx_led/brightness`, which the normal user may change. To keep it after a restart, it adds `~/.config/systemd/user/callback-front-leds.service`. **Back to Commodore's level** puts the old level back and removes that job.
+- **Audio** adds `~/.config/systemd/user/callback-front-usb-audio.service`, which runs `~/.local/share/callback-front/usb-audio.sh`. While a USB audio device is plugged in, it tells the sound system about it and moves every sound there. **Turn off** removes both files. Phone calls over USB headphones have not been tested yet.
+
+**Apps** uses the developer password to act as root, the same way you would by hand with `devel-su`:
+
+- APKs install through Sailfish's `apkd-install`. Split sets go through an Android `pm install` session inside AppSupport. OBB files go to `android_storage/Android/obb/<package>/`.
+- RPMs install with `pkcon install-local`.
+- Removing lists only apps you added (Android apps from outside the system, and Sailfish `harbour-` and `openrepos-` packages), so core parts of the phone cannot be removed by accident. **Back up first** copies an Android app's APK and OBB files to a `CallbackCommandCenter-backups` folder next to the app (in Documents on a Mac) before removing it.
+
+Your password is kept in memory only. The app remembers each phone's SSH fingerprint and warns you if it changes.
+
+## Build
+
+    ./build.sh       # Windows and Linux, from any machine
+    ./build-mac.sh   # the Mac app, on a Mac with Xcode's command line tools
+
+Dependencies are vendored, so it builds offline. Needs Go 1.24 or later.
+
+## License
+
+[MIT](LICENSE). The app also includes Go's SSH library, which has its own [BSD license](vendor/golang.org/x/crypto/LICENSE).
+
+Commodore's and Jolla's screen files are proprietary and are not included here. The clock font, VFD Nova, is marked public domain by its [source](https://www.fontspace.com/vfd-nova-font-f99475).
+
+This is an unofficial project. It is not made or endorsed by Commodore or Jolla.

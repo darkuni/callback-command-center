@@ -1,0 +1,68 @@
+name: build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.24", cache: false }
+      - run: go vet ./... && go test ./...
+      - run: ./build.sh "${GITHUB_REF_NAME:-dev}"
+      - uses: actions/upload-artifact@v4
+        with: { name: builds, path: dist/* }
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: "1.24", cache: false }
+      - run: ./build-mac.sh "${GITHUB_REF_NAME:-dev}"
+      - name: Test the app from the disk image
+        run: |
+          hdiutil attach -quiet -mountpoint /tmp/m dist/CallbackCommandCenter-mac-universal.dmg
+          cp -R "/tmp/m/Callback Command Center.app" /tmp/
+          APP="/tmp/Callback Command Center.app"
+          B="$APP/Contents/MacOS/CallbackCommandCenter"
+          lipo -info "$B"
+          lipo -info "$B" | grep -q x86_64
+          lipo -info "$B" | grep -q arm64
+          "$B" -no-browser > out.txt &
+          sleep 3
+          U=$(grep -o 'http.*' out.txt); T=${U#*#}; A=${U%%#*}
+          curl -sf "$A" | grep -qi "Callback Command Center"
+          curl -sf -X POST -H "X-Token: $T" "${A}api/quit"
+          wait $!
+          echo "started, served its page and quit"
+          open "$APP"
+          sleep 5
+          open "$APP"
+          sleep 3
+          test "$(pgrep -f MacOS/CallbackCommandCenter | wc -l)" -eq 1
+          osascript -e 'tell application id "com.monroeworld.callback-command-center" to quit'
+          sleep 3
+          ! pgrep -fl MacOS/CallbackCommandCenter
+          echo "opened twice as one app and quit from the Dock"
+      - uses: actions/upload-artifact@v4
+        with: { name: mac, path: dist/*.dmg }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/* --clobber
