@@ -1,5 +1,7 @@
 # Callback Command Center
 
+> **This app does not bypass Commodore's blocking.** Callback Command Center does not remove or get around the Callback's app blocklist or its domain/content filtering of browsers and social media. It customizes the front screen, LEDs and audio, installs apps the phone already permits, and restores Sailfish's built-in navigation gestures.
+
 One app for the Commodore Callback 8020. Connect once, then:
 
 - **Screen:** change what sits behind the clock on the front screen. Use your own picture, fade or remove the circuit lines and unlit segments, pick any text color, and preview it the way the phone shows color. Load the phone's design back, undo, or revert to Commodore's original.
@@ -18,6 +20,19 @@ It is one file. There is nothing to install, on the computer or the phone.
 - `CallbackCommandCenter-mac-universal.dmg` - Mac, macOS 11 or later. One app for both Apple silicon and Intel Macs.
 
 This replaces the [Callback Front Screen Editor](https://github.com/darkuni/Callback-Front-Screen-Editor) and the [Callback Sideloader](https://github.com/darkuni/callback-sideloader). Both still work, and what they put on your phone carries over.
+
+## Screenshots
+
+### Screen - the front display
+![Screen tab](docs/img/screen.png)
+
+### Lights, Audio and Touch
+![Lights tab](docs/img/lights.png)
+![Audio tab](docs/img/audio.png)
+![Touch tab](docs/img/touch.png)
+
+### Apps
+![Apps tab](docs/img/apps.png)
 
 ## Read this first
 
