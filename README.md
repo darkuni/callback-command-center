@@ -24,15 +24,15 @@ This replaces the [Callback Front Screen Editor](https://github.com/darkuni/Call
 ## Screenshots
 
 ### Screen - the front display
-![Screen tab](docs/img/screen.png)
+![Screen tab](https://raw.githubusercontent.com/darkuni/Callback-Command-Center/main/docs/screenshots/screen.png)
 
 ### Lights, Audio and Touch
-![Lights tab](docs/img/lights.png)
-![Audio tab](docs/img/audio.png)
-![Touch tab](docs/img/touch.png)
+![Lights tab](https://raw.githubusercontent.com/darkuni/Callback-Command-Center/main/docs/screenshots/lights.png)
+![Audio tab](https://raw.githubusercontent.com/darkuni/Callback-Command-Center/main/docs/screenshots/audio.png)
+![Touch tab](https://raw.githubusercontent.com/darkuni/Callback-Command-Center/main/docs/screenshots/touch.png)
 
 ### Apps
-![Apps tab](docs/img/apps.png)
+![Apps tab](https://raw.githubusercontent.com/darkuni/Callback-Command-Center/main/docs/screenshots/apps.png)
 
 ## Read this first
 
