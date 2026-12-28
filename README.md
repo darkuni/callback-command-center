@@ -10,6 +10,7 @@ One app for the Commodore Callback 8020. Connect once, then:
 - **Audio:** send all sound to USB-C headphones or a USB DAC while one is plugged in, with a volume limit.
 - **Apps:** drag and drop to install `.apk`, split sets (`.xapk` `.apks` `.apkm`), an `.apk` with its `.obb`, or Sailfish `.rpm`. List and remove installed apps, with an optional backup first.
 - **Files:** a two-pane file manager. Copy, move, rename, view, edit and delete files on the phone and the computer, with optional root access to the whole phone.
+- **Terminal:** a command line on the phone, as the normal user or as root. No separate SSH program needed.
 
 It is one file. There is nothing to install, on the computer or the phone.
 
@@ -37,6 +38,9 @@ This replaces the [Callback Front Screen Editor](https://github.com/darkuni/Call
 
 ### Files
 ![Files tab](https://raw.githubusercontent.com/darkuni/Callback-Command-Center/main/docs/screenshots/files.png)
+
+### Terminal
+![Terminal tab](https://raw.githubusercontent.com/darkuni/Callback-Command-Center/main/docs/screenshots/terminal.png)
 
 ## Read this first
 
@@ -76,6 +80,12 @@ It opens with the computer on the left and the phone on the right, but either pa
 - **View and edit:** double-click a picture or a text file. Edits keep the file's owner, permissions and line endings.
 - **Delete is permanent.** It asks first, but nothing goes to a trash or recycle bin, on either side.
 - **Root access** is off until you tick it. It then opens every folder on the phone, and system folders ask again before anything in them changes. **Changing or deleting the wrong system file can leave the phone unable to start.** It switches off when you reconnect or close the app.
+
+### The Terminal tab
+
+It opens a shell on the phone as the normal user. **New root shell** signs in through `devel-su` with the password you connected with, so there is nothing more to type. In the Files tab, **Terminal here** opens one in the folder you are looking at. Ctrl+C copies when text is selected and stops the running command when none is. Avoid Ctrl+W, which the browser uses to close the tab.
+
+**There are no guard rails here.** Commands run exactly as you type them, and a wrong one as root can leave the phone unable to start.
 
 When you are done, press **Quit** at the top right, or just close the browser tab. The app shuts down a few seconds later.
 
@@ -119,7 +129,7 @@ Dependencies are vendored, so it builds offline. Needs Go 1.24 or later.
 
 ## License
 
-[MIT](LICENSE). The app also includes Go's SSH library, which has its own [BSD license](vendor/golang.org/x/crypto/LICENSE).
+[MIT](LICENSE). The app also includes Go's SSH library, which has its own [BSD license](vendor/golang.org/x/crypto/LICENSE), and [xterm.js](https://xtermjs.org), which has its own [MIT license](web/xterm/LICENSE).
 
 Commodore's and Jolla's screen files are proprietary and are not included here. The clock font, VFD Nova, is marked public domain by its [source](https://www.fontspace.com/vfd-nova-font-f99475).
 

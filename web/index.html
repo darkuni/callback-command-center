@@ -50,12 +50,12 @@ button.main:hover:not(:disabled){background:#3d7de4}
 #warn{color:#ffce73;min-height:42px;margin:10px 0 0;font-size:14px}
 .note{color:#aeb4c2;font-size:13px;margin:6px 0 0}
 @media(max-width:860px){.pane{grid-template-columns:1fr}.left{position:static}.f{grid-template-columns:1fr}}
-</style><link rel="stylesheet" href="files.css"></head><body><main>
+</style><link rel="stylesheet" href="xterm/xterm.css"><link rel="stylesheet" href="files.css"></head><body><main>
 <header><h1>Callback Command Center</h1><button id="quit" title="Closes the app. Closing this browser tab does the same.">Quit</button></header>
 <form class="f" id="conn"><label>Phone's address<input id="host" required placeholder="192.168.2.15" autocomplete="off"></label><label>User<input id="user" required value="defaultuser" autocomplete="off"></label><label>SSH password<input id="pass" type="password" required autocomplete="off"></label><button id="go">Connect</button></form>
 <p class="note">Turn on Developer mode and remote connection in the phone's Settings > Developer tools; the password is shown there. With a USB cable (pick Developer mode on the phone's USB prompt) the address is 192.168.2.15. On Wi-Fi, use the address shown in Developer tools. On a Mac, use Wi-Fi: macOS cannot reach the phone over the cable.</p>
 <div id="msg" role="status">Not connected.</div>
-<nav id="tabs" role="tablist"><button data-t="screen" class="on">Screen</button><button data-t="lights">Lights</button><button data-t="audio">Audio</button><button data-t="touch">Touch</button><button data-t="apps">Apps</button><button data-t="files">Files</button></nav>
+<nav id="tabs" role="tablist"><button data-t="screen" class="on">Screen</button><button data-t="lights">Lights</button><button data-t="audio">Audio</button><button data-t="touch">Touch</button><button data-t="apps">Apps</button><button data-t="files">Files</button><button data-t="term">Terminal</button></nav>
 <div class="pane" id="p_screen">
 <div class="left">
 <canvas id="view" width="720" height="900" aria-label="Front screen preview"></canvas>
@@ -128,6 +128,11 @@ button.main:hover:not(:disabled){background:#3d7de4}
 <div id="panes"></div>
 <div id="fjob" role="status" hidden></div>
 <p class="note">Drag between the panes to copy, or hold Shift to move. You can also drop files in from your desktop. Ctrl or Shift selects several; double-click opens. Tab switches panes.</p>
+</div>
+<div class="pane" id="p_term" hidden>
+<div class="fbar"><button id="tuser" disabled>New shell</button><button id="troot" disabled title="Uses devel-su and the password you connected with">New root shell</button><button id="tclose" disabled>Close shell</button><span class="gap"></span><span class="note" id="termnote" role="status" style="margin:0"></span></div>
+<div id="termbox"><div id="term"></div></div>
+<p class="note">A command line on the phone itself. Ctrl+C copies when text is selected, and stops the running command when none is. Ctrl+V pastes. Avoid Ctrl+W: the browser uses it to close this tab.</p>
 </div></main>
 <script>
 const $=i=>document.getElementById(i),W=128,H=160,token=location.hash.slice(1);
@@ -210,7 +215,7 @@ async function call(path,body,busy,done){const bs=["go","send","load","undo","st
   if(!r.ok){if(j.newkey&&confirm(j.error+"\n\nTrust it from now on?\n"+j.newkey)){return call(path,{...body,accept:j.newkey},busy,done)}throw Error(j.error)}
   linked=true;canUndo=j.undo;ledOK=j.led>=0;if(ledOK&&path!="led")$("led").value=j.led;ledShow();$("usbnote").textContent=(j.usb?"On.":"Off.")+(j.usbIn?" Plugged in now: "+j.usbIn+".":" No USB audio device is plugged in.");$("swnote").textContent=j.swipe?"On.":"Off, as Commodore ships it.";$("lednote").textContent=!ledOK?"This phone's LED brightness cannot be changed from here.":"Now "+j.led+" of 255"+(j.kept?", kept after restarts":"")+". Commodore's level is 32. 0 turns the lights off completely.";S.phone=j.color||"red";draw();msg(await done(j),"good")}
  catch(e){msg(e instanceof TypeError?"Callback Command Center has closed. Start it again.":e.message,"bad")}
- $("go").disabled=false;$("send").disabled=$("stock").disabled=$("load").disabled=!linked;$("undo").disabled=!linked||!canUndo;for(const i of["led","ledset","ledtest","ledreset"])$(i).disabled=!linked||!ledOK;for(const i of["usbon","usboff","usblim","swon","swoff"])$(i).disabled=!linked;refresh();if(path=="connect")filesTab.connected(linked)}
+ $("go").disabled=false;$("send").disabled=$("stock").disabled=$("load").disabled=!linked;$("undo").disabled=!linked||!canUndo;for(const i of["led","ledset","ledtest","ledreset"])$(i).disabled=!linked||!ledOK;for(const i of["usbon","usboff","usblim","swon","swoff"])$(i).disabled=!linked;refresh();if(path=="connect"){filesTab.connected(linked);termTab.connected()}}
 $("conn").onsubmit=e=>{e.preventDefault();linked=false;try{localStorage.cbHost=$("host").value}catch{}call("connect",{host:$("host").value,user:$("user").value,password:$("pass").value},"Connecting...",j=>"Connected. "+(j.stale?"The phone's firmware has been updated since your design was sent. Send it again to stay up to date.":{stock:"Its front screen is Commodore's.",editor:"Its front screen is a design from this app.",other:"Its front screen is custom, made some other way."}[j.mode]))};
 $("send").onclick=()=>call("apply",{lines:S.lines/100,ghosts:S.ghosts/100,color:S.color,image:S.src?bgCanvas().toDataURL("image/png").split(",")[1]:""},"Sending...",()=>"Sent. Close the phone and look at the front screen.");
 $("load").onclick=()=>{if(S.src&&!confirm("Replace the design you are working on with the one on the phone?"))return;
@@ -231,7 +236,7 @@ $("swoff").onclick=()=>call("gestures",{on:false},"Turning off gestures...",()=>
 $("stock").onclick=()=>call("restore",{},"Restoring...",()=>"Commodore's original screen is back.");
 const alive=token?new EventSource("alive?t="+token):null;
 // Tabs
-for(const b of $("tabs").children)b.onclick=()=>{for(const x of $("tabs").children){x.classList.toggle("on",x==b);$("p_"+x.dataset.t).hidden=x!=b}b.dataset.t=="files"?filesTab.shown():filesTab.hid()};
+for(const b of $("tabs").children)b.onclick=()=>{for(const x of $("tabs").children){x.classList.toggle("on",x==b);$("p_"+x.dataset.t).hidden=x!=b}filesTab.hid();if(b.dataset.t=="files")filesTab.shown();if(b.dataset.t=="term")termTab.shown()};
 try{if(localStorage.cbHost)$("host").value=localStorage.cbHost}catch{}
 // Apps
 let files=[],list=[],source="android",busy=false;
@@ -261,7 +266,7 @@ $("selnone").onclick=()=>{for(const c of $("applist").querySelectorAll("input"))
 $("rm").onclick=async()=>{const sel=[...$("applist").querySelectorAll("input:checked")].map(c=>list[+c.dataset.i]),bk=$("backup").checked;
  if(!confirm("Remove "+sel.length+" app(s) from the phone?"+(bk?" They are backed up first.":" There is no backup.")))return;
  busy=true;refresh();logLine("Removing "+sel.length+" app(s)...");try{await post("uninstall",{apps:sel,backup:bk})}catch(e){logLine("Error: "+e.message);busy=false;refresh()}};
-$("quit").onclick=async()=>{$("quit").disabled=true;try{await fetch("api/quit",{method:"POST",headers:{"X-Token":token}})}catch{}
+$("quit").onclick=async()=>{termTab.stop();$("quit").disabled=true;try{await fetch("api/quit",{method:"POST",headers:{"X-Token":token}})}catch{}
  alive&&alive.close();clearInterval(tick);document.body.innerHTML='<div id="bye"><h1>Callback Command Center has closed</h1><p>Your phone keeps everything you sent. You can close this tab.</p></div>';window.close()};
 document.fonts.load("37px Vfd").then(draw,draw);draw();const tick=setInterval(draw,20000);
-</script><script src="files.js"></script></body></html>
+</script><script src="files.js"></script><script src="xterm/xterm.js"></script><script src="xterm/addon-fit.js"></script><script src="term.js"></script></body></html>

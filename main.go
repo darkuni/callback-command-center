@@ -1,6 +1,6 @@
 // Callback Command Center: one app for the Commodore Callback 8020. It designs
 // the front screen, sets the notification LEDs, routes sound to USB
-// headphones (all without root), installs and removes apps, and manages files.
+// headphones (all without root), installs and removes apps, manages files, and opens a terminal.
 package main
 
 import (
@@ -51,6 +51,7 @@ type app struct {
 	workdir string
 
 	files fileState
+	terms terms
 }
 
 // say sends a line to the Apps tab's log on every open page.
@@ -256,6 +257,10 @@ func (a *app) handler() http.Handler {
 	file("/font.otf", "font.otf", "font/otf")
 	file("/files.js", "files.js", "text/javascript; charset=utf-8")
 	file("/files.css", "files.css", "text/css; charset=utf-8")
+	file("/term.js", "term.js", "text/javascript; charset=utf-8")
+	file("/xterm/xterm.js", "xterm/xterm.js", "text/javascript; charset=utf-8")
+	file("/xterm/addon-fit.js", "xterm/addon-fit.js", "text/javascript; charset=utf-8")
+	file("/xterm/xterm.css", "xterm/xterm.css", "text/css; charset=utf-8")
 	mux.HandleFunc("GET /alive", a.alive)
 	mux.HandleFunc("POST /api/connect", a.api(func(r *http.Request) (any, error) {
 		var c Creds
@@ -349,6 +354,7 @@ func (a *app) handler() http.Handler {
 	mux.HandleFunc("POST /api/undo", act(func(c Creds, _ *http.Request) error { return undo(c) }))
 	a.appRoutes(mux)
 	a.fileRoutes(mux)
+	a.termRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != a.host { // refuse other sites pointed at this port
 			http.Error(w, "wrong host", http.StatusForbidden)

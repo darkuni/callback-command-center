@@ -104,7 +104,7 @@ const B={};
 function bar(){const p=P[act],o=P[1-act];if(!p||!o)return;const c=p.chosen,run=busy||job&&job.running,one=c.length==1,file=one&&!c[0].dir&&!c[0].special;
  const arrow=act?"\u2190 ":"";const tail=act?"":" \u2192";
  B.copy.firstChild.data=arrow+"Copy"+tail;B.move.firstChild.data=arrow+"Move"+tail;
- B.copy.disabled=B.move.disabled=!c.length||run||!p.ready||!o.ready;B.del.disabled=!c.length||run;B.view.disabled=!file;B.edit.disabled=!file||PIC.test(c[0]?.name)&&!/\.svg$/i.test(c[0].name);B.ren.disabled=!one||run;B.dir.disabled=!p.ready;
+ B.copy.disabled=B.move.disabled=!c.length||run||!p.ready||!o.ready;B.del.disabled=!c.length||run;B.view.disabled=!file;B.edit.disabled=!file||PIC.test(c[0]?.name)&&!/\.svg$/i.test(c[0].name);B.ren.disabled=!one||run;B.dir.disabled=!p.ready;B.term.disabled=p.side!="phone"||!p.ready;
  $("froot").disabled=!linked||busy;$("froot").checked=root}
 function setAct(i){if(act==i&&P[i].box.classList.contains("act"))return;act=i;P.forEach((p,n)=>p.box.classList.toggle("act",n==i));bar()}
 const system=p=>p.where.root&&!/^\/(home|media|run\/media|tmp)\//.test(p.where.path+"/");
@@ -132,6 +132,7 @@ const acts={
   try{await api("mkdir",{...p.where,name:n});await both(p,n)}catch(e){oops(e)}},
  view(){const p=P[act],c=p.chosen;if(c.length==1&&!c[0].dir)open(p,c[0],false)},
  edit(){const p=P[act],c=p.chosen;if(c.length==1&&!c[0].dir)open(p,c[0],true)}};
+acts.term=()=>{const p=P[act];termTab.at(root,p.path.phone)};
 const both=(p,focus)=>Promise.all([p.load(focus),...P.filter(o=>o!=p&&o.side==p.side).map(o=>o.load())]);
 
 // ---- progress ----
@@ -192,7 +193,7 @@ async function fromDesktop(roots,dest){if(busy||job&&job.running)return oops(Err
 
 // ---- put it together ----
 const P=[];P.push(new Pane(0,"pc"),new Pane(1,"phone"));$("panes").append(P[0].box,P[1].box);
-for(const[id,k,t,key]of[["view","F3","View"],["edit","F4","Edit"],["copy","F5","Copy"],["move","F6","Move"],["ren","F2","Rename"],["dir","F7","New folder"],["del","F8","Delete"]]){const b=B[id]=btn(t,()=>acts[id]());b.append(el("kbd","",k));$("fbtns").append(b)}
+for(const[id,k,t,key]of[["view","F3","View"],["edit","F4","Edit"],["copy","F5","Copy"],["move","F6","Move"],["ren","F2","Rename"],["dir","F7","New folder"],["del","F8","Delete"],["term","","Terminal here"]]){const b=B[id]=btn(t,()=>acts[id]());if(k)b.append(el("kbd","",k));$("fbtns").append(b)}
 $("p_files").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()=="h"&&!e.target.closest("dialog")){e.preventDefault();setHidden(!hidden);return}if(e.target.closest("dialog")||e.ctrlKey||e.altKey||e.metaKey)return;const id={F2:"ren",F3:"view",F4:"edit",F5:"copy",F6:"move",F7:"dir",F8:"del",Delete:"del"}[e.key];if(!id||e.key=="Delete"&&e.target.tagName=="INPUT")return;e.preventDefault();if(!B[id].disabled)acts[id]()});
 function setHidden(v){hidden=$("fhide").checked=v;try{localStorage.cbHidden=v?"1":"0"}catch{}P.forEach(p=>p.show())}
 $("fhide").checked=hidden;$("fhide").onchange=()=>setHidden($("fhide").checked);
