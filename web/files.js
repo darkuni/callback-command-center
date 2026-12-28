@@ -4,7 +4,6 @@ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nu
 const btn=(t,f,c)=>{const b=el("button",c||"",t);b.type="button";b.onclick=f;return b};
 const PIC=/\.(png|jpe?g|gif|webp|bmp|svg|avif|ico)$/i,TYPES={svg:"image/svg+xml",jpg:"image/jpeg",ico:"image/x-icon"};
 let root=false,hidden=false,act=0,job=null,poll=0,busy=false;
-try{hidden=localStorage.cbHidden=="1"}catch{}
 async function api(path,body={}){let r;
  try{r=await fetch("api/files/"+path,{method:"POST",headers:{"X-Token":token},body:body instanceof FormData?body:JSON.stringify(body)})}catch{throw Error("Callback Command Center has closed. Start it again.")}
  if(path=="picture"&&r.ok)return r.arrayBuffer();
@@ -195,7 +194,7 @@ async function fromDesktop(roots,dest){if(busy||job&&job.running)return oops(Err
 const P=[];P.push(new Pane(0,"pc"),new Pane(1,"phone"));$("panes").append(P[0].box,P[1].box);
 for(const[id,k,t,key]of[["view","F3","View"],["edit","F4","Edit"],["copy","F5","Copy"],["move","F6","Move"],["ren","F2","Rename"],["dir","F7","New folder"],["del","F8","Delete"],["term","","Terminal here"]]){const b=B[id]=btn(t,()=>acts[id]());if(k)b.append(el("kbd","",k));$("fbtns").append(b)}
 $("p_files").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()=="h"&&!e.target.closest("dialog")){e.preventDefault();setHidden(!hidden);return}if(e.target.closest("dialog")||e.ctrlKey||e.altKey||e.metaKey)return;const id={F2:"ren",F3:"view",F4:"edit",F5:"copy",F6:"move",F7:"dir",F8:"del",Delete:"del"}[e.key];if(!id||e.key=="Delete"&&e.target.tagName=="INPUT")return;e.preventDefault();if(!B[id].disabled)acts[id]()});
-function setHidden(v){hidden=$("fhide").checked=v;try{localStorage.cbHidden=v?"1":"0"}catch{}P.forEach(p=>p.show())}
+function setHidden(v,keep=true){hidden=$("fhide").checked=v;if(keep)fetch("api/hidden",{method:"POST",headers:{"X-Token":token},body:JSON.stringify({on:v})}).catch(()=>{});P.forEach(p=>p.show())}
 $("fhide").checked=hidden;$("fhide").onchange=()=>setHidden($("fhide").checked);
 $("froot").onchange=async()=>{const c=$("froot"),want=c.checked;c.checked=root;
  if(want){if(!await ask("Turn on root access?",["This opens every folder on the phone, and lets you change and delete anything in it, including the system itself. It uses the developer password you connected with (devel-su).",el("p","danger","Deleting or changing the wrong file can leave the phone unable to start. It turns off again when you reconnect or close the app.")],[["Turn on root",true,"red"]]))return;
@@ -203,7 +202,7 @@ $("froot").onchange=async()=>{const c=$("froot"),want=c.checked;c.checked=root;
  else root=false;
  bar();P.forEach(p=>p.side=="phone"&&p.load())};
 let begun=false;
-window.filesTab={shown(){document.body.classList.toggle("wide",true);if(!begun){begun=true;P.forEach(p=>p.start());setAct(0)}},hid(){document.body.classList.remove("wide")},
+window.filesTab={hiddenFiles:v=>setHidden(!!v,false),shown(){document.body.classList.toggle("wide",true);if(!begun){begun=true;P.forEach(p=>p.start());setAct(0)}},hid(){document.body.classList.remove("wide")},
  connected(ok){root=false;if(!begun)return;for(const p of P)if(p.side=="phone"){if(ok)p.start();else{p.all=[];p.places.replaceChildren();p.show()}}bar()}};
 setAct(0);P.forEach(p=>p.show());
 })();

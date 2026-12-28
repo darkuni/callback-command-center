@@ -267,9 +267,21 @@ func (a *app) handler() http.Handler {
 		if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
 			return nil, err
 		}
+		if err := fillPassword(&c); err != nil {
+			return nil, err
+		}
 		s, _, err := inspect(c)
 		if err != nil {
 			return nil, err
+		}
+		save := "" // only a login that worked is saved
+		if c.Remember {
+			err = saveLogin(c)
+		} else {
+			err = forgetLogin()
+		}
+		if err != nil {
+			save = err.Error()
 		}
 		a.creds = &c
 		a.files.drop() // the Files tab reconnects with these details too
@@ -279,7 +291,10 @@ func (a *app) handler() http.Handler {
 			a.phone = nil
 		}
 		a.pmu.Unlock()
-		return s, nil
+		return struct {
+			Status
+			SaveError string `json:"saveError"`
+		}{s, save}, nil
 	}))
 	act := func(f func(Creds, *http.Request) error) http.HandlerFunc {
 		return a.api(func(r *http.Request) (any, error) {
@@ -355,6 +370,7 @@ func (a *app) handler() http.Handler {
 	a.appRoutes(mux)
 	a.fileRoutes(mux)
 	a.termRoutes(mux)
+	a.savedRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != a.host { // refuse other sites pointed at this port
 			http.Error(w, "wrong host", http.StatusForbidden)

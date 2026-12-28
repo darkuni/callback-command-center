@@ -53,6 +53,8 @@ button.main:hover:not(:disabled){background:#3d7de4}
 </style><link rel="stylesheet" href="xterm/xterm.css"><link rel="stylesheet" href="files.css"></head><body><main>
 <header><h1>Callback Command Center</h1><button id="quit" title="Closes the app. Closing this browser tab does the same.">Quit</button></header>
 <form class="f" id="conn"><label>Phone's address<input id="host" required placeholder="192.168.2.15" autocomplete="off"></label><label>User<input id="user" required value="defaultuser" autocomplete="off"></label><label>SSH password<input id="pass" type="password" required autocomplete="off"></label><button id="go">Connect</button></form>
+<label class="chk"><input type="checkbox" id="remember"> Save the address and password on this computer</label>
+<p class="note" id="remnote" style="color:#ffce73" hidden></p>
 <p class="note">Turn on Developer mode and remote connection in the phone's Settings > Developer tools; the password is shown there. With a USB cable (pick Developer mode on the phone's USB prompt) the address is 192.168.2.15. On Wi-Fi, use the address shown in Developer tools. On a Mac, use Wi-Fi: macOS cannot reach the phone over the cable.</p>
 <div id="msg" role="status">Not connected.</div>
 <nav id="tabs" role="tablist"><button data-t="screen" class="on">Screen</button><button data-t="lights">Lights</button><button data-t="audio">Audio</button><button data-t="touch">Touch</button><button data-t="apps">Apps</button><button data-t="files">Files</button><button data-t="term">Terminal</button></nav>
@@ -216,7 +218,7 @@ async function call(path,body,busy,done){const bs=["go","send","load","undo","st
   linked=true;canUndo=j.undo;ledOK=j.led>=0;if(ledOK&&path!="led")$("led").value=j.led;ledShow();$("usbnote").textContent=(j.usb?"On.":"Off.")+(j.usbIn?" Plugged in now: "+j.usbIn+".":" No USB audio device is plugged in.");$("swnote").textContent=j.swipe?"On.":"Off, as Commodore ships it.";$("lednote").textContent=!ledOK?"This phone's LED brightness cannot be changed from here.":"Now "+j.led+" of 255"+(j.kept?", kept after restarts":"")+". Commodore's level is 32. 0 turns the lights off completely.";S.phone=j.color||"red";draw();msg(await done(j),"good")}
  catch(e){msg(e instanceof TypeError?"Callback Command Center has closed. Start it again.":e.message,"bad")}
  $("go").disabled=false;$("send").disabled=$("stock").disabled=$("load").disabled=!linked;$("undo").disabled=!linked||!canUndo;for(const i of["led","ledset","ledtest","ledreset"])$(i).disabled=!linked||!ledOK;for(const i of["usbon","usboff","usblim","swon","swoff"])$(i).disabled=!linked;refresh();if(path=="connect"){filesTab.connected(linked);termTab.connected()}}
-$("conn").onsubmit=e=>{e.preventDefault();linked=false;try{localStorage.cbHost=$("host").value}catch{}call("connect",{host:$("host").value,user:$("user").value,password:$("pass").value},"Connecting...",j=>"Connected. "+(j.stale?"The phone's firmware has been updated since your design was sent. Send it again to stay up to date.":{stock:"Its front screen is Commodore's.",editor:"Its front screen is a design from this app.",other:"Its front screen is custom, made some other way."}[j.mode]))};
+$("conn").onsubmit=e=>{e.preventDefault();linked=false;call("connect",{host:$("host").value,user:$("user").value,password:$("pass").value,remember:$("remember").checked},"Connecting...",j=>{if($("remember").checked&&!j.saveError){saved={host:$("host").value.trim(),user:$("user").value,password:true};$("pass").value=""}else if(!$("remember").checked)saved=null;passBox();return"Connected. "+(j.saveError?"The address and password could not be saved ("+j.saveError+"). ":"")+(j.stale?"The phone's firmware has been updated since your design was sent. Send it again to stay up to date.":{stock:"Its front screen is Commodore's.",editor:"Its front screen is a design from this app.",other:"Its front screen is custom, made some other way."}[j.mode])})};
 $("send").onclick=()=>call("apply",{lines:S.lines/100,ghosts:S.ghosts/100,color:S.color,image:S.src?bgCanvas().toDataURL("image/png").split(",")[1]:""},"Sending...",()=>"Sent. Close the phone and look at the front screen.");
 $("load").onclick=()=>{if(S.src&&!confirm("Replace the design you are working on with the one on the phone?"))return;
  call("load",{},"Loading from the phone...",async j=>{const d=j.design;let im=null;
@@ -237,7 +239,18 @@ $("stock").onclick=()=>call("restore",{},"Restoring...",()=>"Commodore's origina
 const alive=token?new EventSource("alive?t="+token):null;
 // Tabs
 for(const b of $("tabs").children)b.onclick=()=>{for(const x of $("tabs").children){x.classList.toggle("on",x==b);$("p_"+x.dataset.t).hidden=x!=b}filesTab.hid();if(b.dataset.t=="files")filesTab.shown();if(b.dataset.t=="term")termTab.shown()};
-try{if(localStorage.cbHost)$("host").value=localStorage.cbHost}catch{}
+// Saved address and password. The page never sees the password: an empty box
+// tells the app to use the one it saved for this address and user.
+let saved=null,info={};
+function passBox(){const u=saved&&saved.password&&$("host").value.trim()==saved.host&&$("user").value==saved.user;$("pass").required=!u;$("pass").placeholder=u?"Saved - leave empty to use it":""}
+$("host").addEventListener("input",passBox);$("user").addEventListener("input",passBox);
+const remWarn=()=>(info.sealed?"The password is encrypted for your Windows account, but anyone using this account can connect to your phone with it, and so can any program you run.":"The password is NOT encrypted. It is kept in a file only your user account can read, but anyone using this account, or with a copy of your disk or backups, can get it.")+" With it they have full control of your phone, including root. Do not save it on a shared computer.";
+function remNote(){$("remnote").hidden=!$("remember").checked;$("remnote").textContent=remWarn()+" Untick the box to delete it."}
+$("remember").onchange=async()=>{const c=$("remember");
+ if(c.checked){if(!confirm("Save the phone's address and password on this computer?\n\n"+remWarn()+"\n\nIt is saved the next time you connect."))c.checked=false}
+ else{try{await post("forget",{});if(saved)msg("The saved address and password were deleted from this computer.");saved=null;passBox()}catch(e){c.checked=true;msg("The saved password could not be deleted. "+e.message,"bad")}}
+ remNote()};
+if(token)post("saved",{}).then(j=>{info=j;filesTab.hiddenFiles(j.hidden);if(j.host){saved=j;$("host").value=j.host;$("user").value=j.user;$("remember").checked=true}passBox();remNote()}).catch(()=>{});
 // Apps
 let files=[],list=[],source="android",busy=false;
 function logLine(t){const d=document.createElement("div");d.className=/^---/.test(t)?"hdr":/FAIL|Error|failed:|could not/i.test(t)&&!/ 0 failed/.test(t)?"bad":/^Note|skipping/i.test(t)?"warn":/Finished|Found|Success/i.test(t)?"good":"";d.textContent=t;$("log").append(d);$("log").scrollTop=1e9}

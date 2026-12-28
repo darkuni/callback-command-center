@@ -49,7 +49,8 @@ type Creds struct {
 	Host     string `json:"host"`
 	User     string `json:"user"`
 	Password string `json:"password"`
-	Accept   string `json:"accept"` // a changed host key the person approved
+	Accept   string `json:"accept"`   // a changed host key the person approved
+	Remember bool   `json:"remember"` // save the address and password on this computer
 }
 
 type hostKeyChanged struct{ fp string }

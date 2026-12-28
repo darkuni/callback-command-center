@@ -69,6 +69,9 @@ This replaces the [Callback Front Screen Editor](https://github.com/darkuni/Call
    - **Wi-Fi:** put the phone and computer on the same network and use the address shown in Developer tools.
    - **On a Mac, use Wi-Fi.** macOS does not bring up the Callback's USB network connection the way Windows and Linux do, so `192.168.2.15` cannot be reached over the cable.
 3. Type the address and password, press **Connect**, and use the tabs.
+4. Optional: tick **Save the address and password on this computer** before you connect, and next time you only press **Connect**.
+
+**About saving the password.** It gives full control of your phone, including root, so do not save it on a shared computer. On Windows it is encrypted for your Windows account. **On Linux, Steam Deck and Mac it is not encrypted**: it sits in a settings file that only your user account can read. Anyone who can use your account can connect with it. Untick the box to delete it.
 
 ### The Files tab
 
@@ -118,7 +121,7 @@ If you closed the page by accident, click the app in the Dock to bring it back.
 
 **Files** leaves nothing on the phone besides the files you put there. It works over the same SSH connection. With root access on, each action runs through `devel-su` with the developer password. A copied file arrives under a temporary name (`.ccc-part-...`) and only takes its real name once it is complete, so a pulled cable never leaves half a file in place of a good one. What root puts in your own folders still belongs to you.
 
-Your password is kept in memory only. The app remembers each phone's SSH fingerprint and warns you if it changes.
+Your password is kept in memory only, unless you choose to save it. A saved one goes in `settings.json` in the app's settings folder (`%AppData%\callback-command-center` on Windows, `~/.config/callback-command-center` on Linux, `~/Library/Application Support/callback-command-center` on a Mac), and is only used for the address and user it was saved for. The app remembers each phone's SSH fingerprint and warns you if it changes.
 
 ## Build
 
