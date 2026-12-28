@@ -1,0 +1,52 @@
+body.wide main{max-width:1500px}
+#p_files{display:block}#p_files[hidden]{display:none}
+.fbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
+.fbar .gap{flex:1}
+.fbar kbd,.pn kbd{font:11px/1 ui-monospace,Menlo,Consolas,monospace;color:#8d94a3;margin-left:6px}
+.fbar label.chk{margin:0 4px}
+#panes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.pn{border:1px solid #30343e;border-radius:10px;background:#1a1d23;display:flex;flex-direction:column;min-width:0;height:max(420px,calc(100vh - 380px))}
+.pn.act{border-color:#7db2ff}
+.pn.root{border-color:#d07a3a}.pn.root.act{border-color:#ff9d52;box-shadow:0 0 0 1px #ff9d52}
+.pn .top{display:flex;gap:6px;padding:8px 8px 6px;align-items:center}
+.pn .top input{flex:1;min-width:60px;font:inherit;font-size:14px;color:#e7e8ec;background:#0f1115;border:1px solid #434956;border-radius:7px;padding:6px 9px}
+.pn .top button{padding:6px 11px;font-size:14px;white-space:nowrap}
+.rootmark{display:none;background:#d07a3a;color:#15171c;font-weight:700;font-size:12px;padding:3px 7px;border-radius:5px}.pn.root .rootmark{display:inline}
+.places{display:flex;flex-wrap:wrap;gap:5px;padding:0 8px 8px}
+.places button{font-size:12.5px;padding:3px 9px;border-radius:20px;color:#c6cbd7}
+.cols,.row1{display:grid;grid-template-columns:minmax(0,1fr) 82px 138px;gap:8px;align-items:center}
+.cols{border-top:1px solid #30343e;border-bottom:1px solid #30343e;padding:0 10px}
+.cols button{border:0;background:none;text-align:left;font-size:12.5px;color:#aeb4c2;padding:5px 0}
+.cols button:nth-child(2){text-align:right}
+.rows{flex:1;overflow:auto;outline:none;user-select:none;-webkit-user-select:none}
+.row1{padding:4px 10px;font-size:14px;cursor:default;content-visibility:auto;contain-intrinsic-size:auto 28px}
+.row1 .n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row1 .n i{display:inline-block;width:18px;font-style:normal;color:#8d94a3;margin-right:5px;text-align:center}
+.row1.d .n i{color:#ffce73}.row1.h .n{opacity:.6}
+.row1 .s{text-align:right}.row1 .s,.row1 .t{font-size:12.5px;color:#aeb4c2;font-variant-numeric:tabular-nums;white-space:nowrap}
+.row1:hover{background:#22262e}
+.row1.sel{background:#22314a}.act .row1.sel{background:#294a7c}
+.act .rows:focus .row1.cur{box-shadow:inset 0 0 0 1px #9cc4ff}
+.row1.over,.rows.over{background:#1f3a2c;box-shadow:inset 0 0 0 2px #7ee2a0}
+.empty{padding:26px 18px;text-align:center;color:#aeb4c2;white-space:pre-line}
+.foot{border-top:1px solid #30343e;padding:6px 10px;font-size:12.5px;color:#aeb4c2;min-height:31px}
+#fjob{margin-top:12px;border:1px solid #30343e;border-radius:10px;padding:12px 14px;background:#1d2027}
+#fjob .line{display:flex;gap:12px;align-items:center}#fjob .line b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+#fjob progress{width:100%;height:10px;margin:9px 0 4px;accent-color:#7db2ff}
+#fjob ul{margin:8px 0 0;padding-left:18px;font-size:13px;max-height:140px;overflow:auto}#fjob .e{color:#ff8a80}#fjob .w{color:#ffce73}
+#fjob.good{background:#173524}#fjob.bad{background:#43201f}
+dialog.fd{background:#1d2027;color:#e7e8ec;border:1px solid #434956;border-radius:12px;padding:18px 20px;width:min(520px,92vw);max-height:92vh}
+dialog.fd::backdrop{background:#000a}
+dialog.fd h3{margin:0 0 8px;font-size:17px;overflow-wrap:anywhere}
+dialog.fd p{margin:8px 0;overflow-wrap:anywhere}dialog.fd .danger{color:#ffb27a}
+dialog.fd ul{margin:8px 0;padding-left:20px;max-height:180px;overflow:auto;font-size:14px;overflow-wrap:anywhere}
+dialog.fd input{font:inherit;color:#e7e8ec;background:#0f1115;border:1px solid #434956;border-radius:7px;padding:8px 10px;width:100%}
+dialog.fd .btns{justify-content:flex-end;margin:16px 0 0}
+button.red{background:#b3372f;border-color:#b3372f;color:#fff;font-weight:600}button.red:hover:not(:disabled){background:#c9463d}
+dialog.big{width:min(1100px,95vw)}
+dialog.big[open]{display:flex;flex-direction:column;height:90vh}
+dialog.big textarea{flex:1;min-height:0;resize:none;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#e7e8ec;background:#0f1115;border:1px solid #434956;border-radius:7px;padding:10px;tab-size:4;white-space:pre;overflow:auto}
+dialog.big .pic{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;background:#0f1115;border-radius:7px}
+dialog.big .pic img{max-width:100%;max-height:100%}
+#fdmsg{min-height:22px}
+@media(max-width:860px){#panes{grid-template-columns:1fr}.pn{height:420px}}

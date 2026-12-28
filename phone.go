@@ -95,7 +95,9 @@ var signInLimit, jobLimit = 20 * time.Second, 60 * time.Second
 
 // dial puts a time limit on everything: ssh.Dial's own limit covers only the
 // TCP connection, so a phone that then goes quiet would hang it forever.
-func dial(addr string, cfg *ssh.ClientConfig) (*ssh.Client, error) {
+//
+// A limit of 0 leaves the connection open for as long as it is used.
+func dial(addr string, cfg *ssh.ClientConfig, limit time.Duration) (*ssh.Client, error) {
 	conn, err := net.DialTimeout("tcp", addr, 10*time.Second)
 	if err != nil {
 		return nil, err
@@ -106,7 +108,9 @@ func dial(addr string, cfg *ssh.ClientConfig) (*ssh.Client, error) {
 		conn.Close()
 		return nil, err
 	}
-	conn.SetDeadline(time.Now().Add(jobLimit))
+	if conn.SetDeadline(time.Time{}); limit > 0 {
+		conn.SetDeadline(time.Now().Add(limit))
+	}
 	return ssh.NewClient(c, chans, reqs), nil
 }
 
@@ -118,7 +122,8 @@ func addrOf(host string) string {
 	return addr
 }
 
-func run(c Creds, script string) (map[string]string, error) {
+// connect signs in to the phone and explains in plain words when it cannot.
+func connect(c Creds, limit time.Duration) (*ssh.Client, error) {
 	addr := addrOf(c.Host)
 	var hostErr error
 	cl, err := dial(addr, &ssh.ClientConfig{
@@ -134,7 +139,7 @@ func run(c Creds, script string) (map[string]string, error) {
 			hostErr = checkHost(addr, ssh.FingerprintSHA256(k), c.Accept)
 			return hostErr
 		},
-	})
+	}, limit)
 	if hostErr != nil {
 		return nil, hostErr
 	}
@@ -146,6 +151,14 @@ func run(c Creds, script string) (map[string]string, error) {
 			return nil, fmt.Errorf("Could not reach the phone at %s. macOS may be blocking it: open System Settings > Privacy & Security > Local Network, turn on Callback Command Center, then quit and reopen this app. Also check that the phone is awake, plugged in or on the same Wi-Fi, and has remote connection turned on. (%v)", addr, err)
 		}
 		return nil, fmt.Errorf("Could not reach the phone at %s. Check that it is awake, plugged in with a USB cable (address 192.168.2.15, not on a Mac) or on the same Wi-Fi, and has remote connection turned on in Developer tools. (%v)", addr, err)
+	}
+	return cl, nil
+}
+
+func run(c Creds, script string) (map[string]string, error) {
+	cl, err := connect(c, jobLimit)
+	if err != nil {
+		return nil, err
 	}
 	defer cl.Close()
 	s, err := cl.NewSession()

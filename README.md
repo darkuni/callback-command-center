@@ -9,6 +9,7 @@ One app for the Commodore Callback 8020. Connect once, then:
 - **Touch:** bring back Sailfish's edge-swipe gestures on the home screen.
 - **Audio:** send all sound to USB-C headphones or a USB DAC while one is plugged in, with a volume limit.
 - **Apps:** drag and drop to install `.apk`, split sets (`.xapk` `.apks` `.apkm`), an `.apk` with its `.obb`, or Sailfish `.rpm`. List and remove installed apps, with an optional backup first.
+- **Files:** a two-pane file manager. Copy, move, rename, view, edit and delete files on the phone and the computer, with optional root access to the whole phone.
 
 It is one file. There is nothing to install, on the computer or the phone.
 
@@ -33,6 +34,9 @@ This replaces the [Callback Front Screen Editor](https://github.com/darkuni/Call
 
 ### Apps
 ![Apps tab](https://raw.githubusercontent.com/darkuni/Callback-Command-Center/main/docs/screenshots/apps.png)
+
+### Files
+![Files tab](https://raw.githubusercontent.com/darkuni/Callback-Command-Center/main/docs/screenshots/files.png)
 
 ## Read this first
 
@@ -62,6 +66,16 @@ This replaces the [Callback Front Screen Editor](https://github.com/darkuni/Call
    - **On a Mac, use Wi-Fi.** macOS does not bring up the Callback's USB network connection the way Windows and Linux do, so `192.168.2.15` cannot be reached over the cable.
 3. Type the address and password, press **Connect**, and use the tabs.
 
+### The Files tab
+
+It opens with the computer on the left and the phone on the right, but either pane can show either one. The row of small buttons jumps to common folders, the SD card and drives.
+
+- **Copy and move:** select files and press the button, or drag them to the other pane (hold Shift to move). You can also drop files and folders in from your desktop. If something is already there you choose to skip, keep both or replace.
+- **Keys:** F2 rename, F3 view, F4 edit, F5 copy, F6 move, F7 new folder, F8 or Delete to delete. Tab switches panes, Backspace goes up, and typing jumps to a name.
+- **View and edit:** double-click a picture or a text file. Edits keep the file's owner, permissions and line endings.
+- **Delete is permanent.** It asks first, but nothing goes to a trash or recycle bin, on either side.
+- **Root access** is off until you tick it. It then opens every folder on the phone, and system folders ask again before anything in them changes. **Changing or deleting the wrong system file can leave the phone unable to start.** It switches off when you reconnect or close the app.
+
 When you are done, press **Quit** at the top right, or just close the browser tab. The app shuts down a few seconds later.
 
 ### Mac: first run
@@ -90,6 +104,8 @@ If you closed the page by accident, click the app in the Dock to bring it back.
 - APKs install through Sailfish's `apkd-install`. Split sets go through an Android `pm install` session inside AppSupport. OBB files go to `android_storage/Android/obb/<package>/`.
 - RPMs install with `pkcon install-local`.
 - Removing lists only apps you added (Android apps from outside the system, and Sailfish `harbour-` and `openrepos-` packages), so core parts of the phone cannot be removed by accident. **Back up first** copies an Android app's APK and OBB files to a `CallbackCommandCenter-backups` folder next to the app (in Documents on a Mac) before removing it.
+
+**Files** leaves nothing on the phone besides the files you put there. It works over the same SSH connection. With root access on, each action runs through `devel-su` with the developer password. A copied file arrives under a temporary name (`.ccc-part-...`) and only takes its real name once it is complete, so a pulled cable never leaves half a file in place of a good one. What root puts in your own folders still belongs to you.
 
 Your password is kept in memory only. The app remembers each phone's SSH fingerprint and warns you if it changes.
 
