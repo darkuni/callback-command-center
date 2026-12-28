@@ -1,6 +1,6 @@
 // Callback Command Center: one app for the Commodore Callback 8020. It designs
 // the front screen, sets the notification LEDs, routes sound to USB
-// headphones (all without root), and installs and removes apps.
+// headphones (all without root), installs and removes apps, manages files, and opens a terminal.
 package main
 
 import (
@@ -49,6 +49,9 @@ type app struct {
 	phone   *apps.Phone
 	busy    bool
 	workdir string
+
+	files fileState
+	terms terms
 }
 
 // say sends a line to the Apps tab's log on every open page.
@@ -252,24 +255,46 @@ func (a *app) handler() http.Handler {
 	}
 	file("/{$}", "index.html", "text/html; charset=utf-8")
 	file("/font.otf", "font.otf", "font/otf")
+	file("/files.js", "files.js", "text/javascript; charset=utf-8")
+	file("/files.css", "files.css", "text/css; charset=utf-8")
+	file("/term.js", "term.js", "text/javascript; charset=utf-8")
+	file("/xterm/xterm.js", "xterm/xterm.js", "text/javascript; charset=utf-8")
+	file("/xterm/addon-fit.js", "xterm/addon-fit.js", "text/javascript; charset=utf-8")
+	file("/xterm/xterm.css", "xterm/xterm.css", "text/css; charset=utf-8")
 	mux.HandleFunc("GET /alive", a.alive)
 	mux.HandleFunc("POST /api/connect", a.api(func(r *http.Request) (any, error) {
 		var c Creds
 		if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
 			return nil, err
 		}
+		if err := fillPassword(&c); err != nil {
+			return nil, err
+		}
 		s, _, err := inspect(c)
 		if err != nil {
 			return nil, err
 		}
+		save := "" // only a login that worked is saved
+		if c.Remember {
+			err = saveLogin(c)
+		} else {
+			err = forgetLogin()
+		}
+		if err != nil {
+			save = err.Error()
+		}
 		a.creds = &c
+		a.files.drop() // the Files tab reconnects with these details too
 		a.pmu.Lock()
 		if a.phone != nil && !a.busy { // the Apps tab reconnects with these details
 			a.phone.Close()
 			a.phone = nil
 		}
 		a.pmu.Unlock()
-		return s, nil
+		return struct {
+			Status
+			SaveError string `json:"saveError"`
+		}{s, save}, nil
 	}))
 	act := func(f func(Creds, *http.Request) error) http.HandlerFunc {
 		return a.api(func(r *http.Request) (any, error) {
@@ -343,6 +368,9 @@ func (a *app) handler() http.Handler {
 	}))
 	mux.HandleFunc("POST /api/undo", act(func(c Creds, _ *http.Request) error { return undo(c) }))
 	a.appRoutes(mux)
+	a.fileRoutes(mux)
+	a.termRoutes(mux)
+	a.savedRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != a.host { // refuse other sites pointed at this port
 			http.Error(w, "wrong host", http.StatusForbidden)
@@ -429,6 +457,7 @@ func (a *app) alive(w http.ResponseWriter, r *http.Request) {
 // An app install cut short leaves nothing half done on the phone either.
 func (a *app) finish() {
 	defer os.RemoveAll(a.workdir)
+	a.files.stop() // a file being copied never replaces the one there half done
 	for end := time.Now().Add(4 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
 		if a.mu.TryLock() {
 			return
@@ -440,7 +469,8 @@ func (a *app) finish() {
 // holds emu.
 func (a *app) quitIn(d time.Duration) {
 	a.idle = time.AfterFunc(d, func() {
-		a.mu.Lock() // let a send in progress finish
+		a.files.wait() // let a copy finish
+		a.mu.Lock()    // let a send in progress finish
 		a.emu.Lock()
 		if a.streams == 0 {
 			os.RemoveAll(a.workdir)

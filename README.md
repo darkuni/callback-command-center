@@ -9,6 +9,8 @@ One app for the Commodore Callback 8020. Connect once, then:
 - **Touch:** bring back Sailfish's edge-swipe gestures on the home screen.
 - **Audio:** send all sound to USB-C headphones or a USB DAC while one is plugged in, with a volume limit.
 - **Apps:** drag and drop to install `.apk`, split sets (`.xapk` `.apks` `.apkm`), an `.apk` with its `.obb`, or Sailfish `.rpm`. List and remove installed apps, with an optional backup first.
+- **Files:** a two-pane file manager. Copy, move, rename, view, edit and delete files on the phone and the computer, with optional root access to the whole phone.
+- **Terminal:** a command line on the phone, as the normal user or as root. No separate SSH program needed.
 
 It is one file. There is nothing to install, on the computer or the phone.
 
@@ -33,6 +35,12 @@ This replaces the [Callback Front Screen Editor](https://github.com/darkuni/Call
 
 ### Apps
 ![Apps tab](https://raw.githubusercontent.com/darkuni/Callback-Command-Center/main/docs/screenshots/apps.png)
+
+### Files
+![Files tab](https://raw.githubusercontent.com/darkuni/Callback-Command-Center/main/docs/screenshots/files.png)
+
+### Terminal
+![Terminal tab](https://raw.githubusercontent.com/darkuni/Callback-Command-Center/main/docs/screenshots/terminal.png)
 
 ## Read this first
 
@@ -61,6 +69,28 @@ This replaces the [Callback Front Screen Editor](https://github.com/darkuni/Call
    - **Wi-Fi:** put the phone and computer on the same network and use the address shown in Developer tools.
    - **On a Mac, use Wi-Fi.** macOS does not bring up the Callback's USB network connection the way Windows and Linux do, so `192.168.2.15` cannot be reached over the cable.
 3. Type the address and password, press **Connect**, and use the tabs.
+4. Optional: tick **Save the address and password on this computer** before you connect, and next time you only press **Connect**.
+
+**About saving the password.** It gives full control of your phone, including root, so do not save it on a shared computer. On Windows it is encrypted for your Windows account. **On Linux, Steam Deck and Mac it is not encrypted**: it sits in a settings file that only your user account can read. Anyone who can use your account can connect with it. Untick the box to delete it.
+
+### The Files tab
+
+It opens with the computer on the left and the phone on the right, but either pane can show either one. The row of small buttons jumps to common folders, the SD card and drives.
+
+- **Copy and move:** select files and press the button, or drag them to the other pane (hold Shift to move). You can also drop files and folders in from your desktop. If something is already there you choose to skip, keep both or replace.
+- **Keys:** F2 rename, F3 view, F4 edit, F5 copy, F6 move, F7 new folder, F8 or Delete to delete. Tab switches panes, Backspace goes up, and typing jumps to a name.
+- **Hidden files and folders:** tick **Show hidden files and folders**, or press Ctrl+H.
+- **View and edit:** double-click a picture or a text file. Edits keep the file's owner, permissions and line endings.
+- **Delete is permanent.** It asks first, but nothing goes to a trash or recycle bin, on either side.
+- **Root access** is off until you tick it. It then opens every folder on the phone, and system folders ask again before anything in them changes. **Changing or deleting the wrong system file can leave the phone unable to start.** It switches off when you reconnect or close the app.
+
+### The Terminal tab
+
+It opens a shell on the phone as the normal user. **New root shell** signs in through `devel-su` with the password you connected with, so there is nothing more to type. In the Files tab, **Terminal here** opens one in the folder you are looking at. Ctrl+C copies when text is selected and stops the running command when none is. Avoid Ctrl+W, which the browser uses to close the tab.
+
+**Script buttons** sit above the terminal and work like the presets on a car radio. Click one (or press Alt+1 to Alt+9) to run it in the open shell, and hold it or right-click it to change its name, script or place, or delete it. **+** adds your own. A few harmless examples are there to start with. They are saved with the app's settings as plain text, so do not put passwords in them.
+
+**There are no guard rails here.** Commands run exactly as you type them, and a wrong one as root can leave the phone unable to start.
 
 When you are done, press **Quit** at the top right, or just close the browser tab. The app shuts down a few seconds later.
 
@@ -91,7 +121,9 @@ If you closed the page by accident, click the app in the Dock to bring it back.
 - RPMs install with `pkcon install-local`.
 - Removing lists only apps you added (Android apps from outside the system, and Sailfish `harbour-` and `openrepos-` packages), so core parts of the phone cannot be removed by accident. **Back up first** copies an Android app's APK and OBB files to a `CallbackCommandCenter-backups` folder next to the app (in Documents on a Mac) before removing it.
 
-Your password is kept in memory only. The app remembers each phone's SSH fingerprint and warns you if it changes.
+**Files** leaves nothing on the phone besides the files you put there. It works over the same SSH connection. With root access on, each action runs through `devel-su` with the developer password. A copied file arrives under a temporary name (`.ccc-part-...`) and only takes its real name once it is complete, so a pulled cable never leaves half a file in place of a good one. What root puts in your own folders still belongs to you.
+
+Your password is kept in memory only, unless you choose to save it. A saved one goes in `settings.json` in the app's settings folder (`%AppData%\callback-command-center` on Windows, `~/.config/callback-command-center` on Linux, `~/Library/Application Support/callback-command-center` on a Mac), and is only used for the address and user it was saved for. The app remembers each phone's SSH fingerprint and warns you if it changes.
 
 ## Build
 
@@ -102,7 +134,7 @@ Dependencies are vendored, so it builds offline. Needs Go 1.24 or later.
 
 ## License
 
-[MIT](LICENSE). The app also includes Go's SSH library, which has its own [BSD license](vendor/golang.org/x/crypto/LICENSE).
+[MIT](LICENSE). The app also includes Go's SSH library, which has its own [BSD license](vendor/golang.org/x/crypto/LICENSE), and [xterm.js](https://xtermjs.org), which has its own [MIT license](web/xterm/LICENSE).
 
 Commodore's and Jolla's screen files are proprietary and are not included here. The clock font, VFD Nova, is marked public domain by its [source](https://www.fontspace.com/vfd-nova-font-f99475).
 
