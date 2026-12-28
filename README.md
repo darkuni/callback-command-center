@@ -72,6 +72,7 @@ It opens with the computer on the left and the phone on the right, but either pa
 
 - **Copy and move:** select files and press the button, or drag them to the other pane (hold Shift to move). You can also drop files and folders in from your desktop. If something is already there you choose to skip, keep both or replace.
 - **Keys:** F2 rename, F3 view, F4 edit, F5 copy, F6 move, F7 new folder, F8 or Delete to delete. Tab switches panes, Backspace goes up, and typing jumps to a name.
+- **Hidden files and folders:** tick **Show hidden files and folders**, or press Ctrl+H.
 - **View and edit:** double-click a picture or a text file. Edits keep the file's owner, permissions and line endings.
 - **Delete is permanent.** It asks first, but nothing goes to a trash or recycle bin, on either side.
 - **Root access** is off until you tick it. It then opens every folder on the phone, and system folders ask again before anything in them changes. **Changing or deleting the wrong system file can leave the phone unable to start.** It switches off when you reconnect or close the app.

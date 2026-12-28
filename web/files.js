@@ -76,11 +76,11 @@ class Pane{
   this.view.forEach((e,i)=>{const r=el("div","row1"+(e.dir?" d":"")+(e.hidden?" h":"")),n=el("span","n");n.append(el("i","",e.dir?"\u25b8":e.special?"\u25c7":"\u00b7"),e.name+(e.link?" \u2192":""));
    r.dataset.i=i;r.draggable=true;r.setAttribute("role","option");n.title=e.name+(e.link?" (link)":"")+"\n"+e.mode+(e.owner?"  "+e.owner:"");
    r.append(n,el("span","s",e.dir?"":e.link&&!e.size?"link":human(e.size)),el("span","t",when(e.time)));f.append(r)});
-  this.rows.replaceChildren(f);if(!this.view.length)this.rows.append(el("div","empty",this.all.length?"Only hidden files here.":"This folder is empty."));this.mark()}
+  this.rows.replaceChildren(f);if(!this.view.length)this.rows.append(el("div","empty",this.all.length?"Everything in this folder is hidden.":"This folder is empty."));this.mark()}
  mark(scroll){for(const r of this.rows.children){if(!r.dataset.i)continue;const s=this.sel.has(this.view[r.dataset.i].name);r.classList.toggle("sel",s);r.setAttribute("aria-selected",s);r.classList.toggle("cur",+r.dataset.i==this.cur)}
   if(scroll)this.rows.children[this.cur]?.scrollIntoView({block:"nearest"});
   const c=this.chosen,z=c.reduce((n,e)=>n+e.size,0),h=this.all.length-this.view.length;
-  this.foot.textContent=c.length?things(c.length)+" selected"+(z?", "+human(z):""):things(this.view.length)+(h?", "+h+" hidden":"");bar()}
+  this.foot.textContent=c.length?things(c.length)+" selected"+(z?", "+human(z):""):things(this.view.length)+(h?", ":"");if(h&&!c.length){const b=btn(h+" hidden - show",()=>setHidden(true),"lnk");this.foot.append(b)}bar()}
  pick(i,e){const n=this.view[i].name;
   if(e.shiftKey){const a=this.anchor??this.cur;this.sel=new Set(this.view.slice(Math.min(a,i),Math.max(a,i)+1).map(x=>x.name))}
   else{if(e.ctrlKey||e.metaKey)this.sel.has(n)?this.sel.delete(n):this.sel.add(n);else this.sel=new Set([n]);this.anchor=i}
@@ -193,8 +193,9 @@ async function fromDesktop(roots,dest){if(busy||job&&job.running)return oops(Err
 // ---- put it together ----
 const P=[];P.push(new Pane(0,"pc"),new Pane(1,"phone"));$("panes").append(P[0].box,P[1].box);
 for(const[id,k,t,key]of[["view","F3","View"],["edit","F4","Edit"],["copy","F5","Copy"],["move","F6","Move"],["ren","F2","Rename"],["dir","F7","New folder"],["del","F8","Delete"]]){const b=B[id]=btn(t,()=>acts[id]());b.append(el("kbd","",k));$("fbtns").append(b)}
-$("p_files").addEventListener("keydown",e=>{if(e.target.closest("dialog")||e.ctrlKey||e.altKey||e.metaKey)return;const id={F2:"ren",F3:"view",F4:"edit",F5:"copy",F6:"move",F7:"dir",F8:"del",Delete:"del"}[e.key];if(!id||e.key=="Delete"&&e.target.tagName=="INPUT")return;e.preventDefault();if(!B[id].disabled)acts[id]()});
-$("fhide").checked=hidden;$("fhide").onchange=()=>{hidden=$("fhide").checked;try{localStorage.cbHidden=hidden?"1":"0"}catch{}P.forEach(p=>p.show())};
+$("p_files").addEventListener("keydown",e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()=="h"&&!e.target.closest("dialog")){e.preventDefault();setHidden(!hidden);return}if(e.target.closest("dialog")||e.ctrlKey||e.altKey||e.metaKey)return;const id={F2:"ren",F3:"view",F4:"edit",F5:"copy",F6:"move",F7:"dir",F8:"del",Delete:"del"}[e.key];if(!id||e.key=="Delete"&&e.target.tagName=="INPUT")return;e.preventDefault();if(!B[id].disabled)acts[id]()});
+function setHidden(v){hidden=$("fhide").checked=v;try{localStorage.cbHidden=v?"1":"0"}catch{}P.forEach(p=>p.show())}
+$("fhide").checked=hidden;$("fhide").onchange=()=>setHidden($("fhide").checked);
 $("froot").onchange=async()=>{const c=$("froot"),want=c.checked;c.checked=root;
  if(want){if(!await ask("Turn on root access?",["This opens every folder on the phone, and lets you change and delete anything in it, including the system itself. It uses the developer password you connected with (devel-su).",el("p","danger","Deleting or changing the wrong file can leave the phone unable to start. It turns off again when you reconnect or close the app.")],[["Turn on root",true,"red"]]))return;
   busy=true;bar();try{await api("root");root=true}catch(e){oops(e)}busy=false}
