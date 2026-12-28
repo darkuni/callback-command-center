@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -18,6 +19,45 @@ type settings struct {
 	User   string `json:"user,omitempty"`
 	Secret []byte `json:"secret,omitempty"` // the password, sealed for this computer's user where the system can
 	Hidden bool   `json:"hidden,omitempty"` // the Files tab shows hidden files
+	// Hotkeys are the Terminal tab's script buttons. A missing list means the
+	// examples; an empty one means the person removed them all.
+	Hotkeys *[]hotkey `json:"hotkeys,omitempty"`
+}
+
+type hotkey struct {
+	Name   string `json:"name"`
+	Script string `json:"script"`
+}
+
+// The examples only read, and need no root.
+var exampleHotkeys = []hotkey{
+	{"Battery", `for f in /sys/class/power_supply/*/capacity; do echo "$f: $(cat "$f")%"; done`},
+	{"Storage", "df -h / /home"},
+	{"System info", "grep -E '^(NAME|VERSION)=' /etc/os-release\nuname -r\nuptime"},
+}
+
+func (s settings) hotkeys() []hotkey {
+	if s.Hotkeys == nil {
+		return exampleHotkeys
+	}
+	return *s.Hotkeys
+}
+
+func checkHotkeys(l []hotkey) error {
+	if len(l) > 50 {
+		return errors.New("There is room for 50 script buttons.")
+	}
+	for i := range l {
+		l[i].Name = strings.TrimSpace(l[i].Name)
+		l[i].Script = strings.ReplaceAll(l[i].Script, "\r\n", "\n")
+		if l[i].Name == "" || strings.TrimSpace(l[i].Script) == "" {
+			return errors.New("A script button needs a name and a script.")
+		}
+		if len(l[i].Name) > 120 || len(l[i].Script) > 60000 {
+			return errors.New("That name or script is too long.")
+		}
+	}
+	return nil
 }
 
 var settingsMu sync.Mutex
@@ -106,9 +146,19 @@ func (a *app) savedRoutes(mux *http.ServeMux) {
 	// The password itself is never sent to the page, only whether there is one.
 	guard("saved", func(*http.Request) (any, error) {
 		s := readSettings()
-		return map[string]any{"host": s.Host, "user": s.User, "password": s.Secret != nil, "hidden": s.Hidden, "sealed": sealed, "file": settingsPath(), "os": runtime.GOOS}, nil
+		return map[string]any{"host": s.Host, "user": s.User, "password": s.Secret != nil, "hidden": s.Hidden, "sealed": sealed, "file": settingsPath(), "os": runtime.GOOS, "hotkeys": s.hotkeys()}, nil
 	})
 	guard("forget", func(*http.Request) (any, error) { return map[string]bool{"ok": true}, forgetLogin() })
+	guard("hotkeys", func(r *http.Request) (any, error) {
+		l := []hotkey{}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 8<<20)).Decode(&l); err != nil {
+			return nil, err
+		}
+		if err := checkHotkeys(l); err != nil {
+			return nil, err
+		}
+		return map[string]any{"hotkeys": l}, changeSettings(func(s *settings) error { s.Hotkeys = &l; return nil })
+	})
 	guard("hidden", func(r *http.Request) (any, error) {
 		var v struct{ On bool }
 		if err := json.NewDecoder(r.Body).Decode(&v); err != nil {

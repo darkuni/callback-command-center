@@ -133,8 +133,9 @@ button.main:hover:not(:disabled){background:#3d7de4}
 </div>
 <div class="pane" id="p_term" hidden>
 <div class="fbar"><button id="tuser" disabled>New shell</button><button id="troot" disabled title="Uses devel-su and the password you connected with">New root shell</button><button id="tclose" disabled>Close shell</button><span class="gap"></span><span class="note" id="termnote" role="status" style="margin:0"></span></div>
+<div id="hotkeys" role="group" aria-label="Script hotkeys"></div>
 <div id="termbox"><div id="term"></div></div>
-<p class="note">A command line on the phone itself. Ctrl+C copies when text is selected, and stops the running command when none is. Ctrl+V pastes. Avoid Ctrl+W: the browser uses it to close this tab.</p>
+<p class="note">A command line on the phone itself. Ctrl+C copies when text is selected, and stops the running command when none is. Ctrl+V pastes. Avoid Ctrl+W: the browser uses it to close this tab. Script buttons run in the open shell: click one or press Alt+1 to Alt+9 to run it, and hold it or right-click it to change it.</p>
 </div></main>
 <script>
 const $=i=>document.getElementById(i),W=128,H=160,token=location.hash.slice(1);
@@ -250,7 +251,8 @@ $("remember").onchange=async()=>{const c=$("remember");
  if(c.checked){if(!confirm("Save the phone's address and password on this computer?\n\n"+remWarn()+"\n\nIt is saved the next time you connect."))c.checked=false}
  else{try{await post("forget",{});if(saved)msg("The saved address and password were deleted from this computer.");saved=null;passBox()}catch(e){c.checked=true;msg("The saved password could not be deleted. "+e.message,"bad")}}
  remNote()};
-if(token)post("saved",{}).then(j=>{info=j;filesTab.hiddenFiles(j.hidden);if(j.host){saved=j;$("host").value=j.host;$("user").value=j.user;$("remember").checked=true}passBox();remNote()}).catch(()=>{});
+// After every script has loaded, since this fills in the other tabs too.
+addEventListener("DOMContentLoaded",()=>{if(token)post("saved",{}).then(j=>{info=j;filesTab.hiddenFiles(j.hidden);termTab.hotkeys(j.hotkeys);if(j.host){saved=j;$("host").value=j.host;$("user").value=j.user;$("remember").checked=true}passBox();remNote()}).catch(e=>msg("Your saved settings could not be read. "+e.message,"bad"))});
 // Apps
 let files=[],list=[],source="android",busy=false;
 function logLine(t){const d=document.createElement("div");d.className=/^---/.test(t)?"hdr":/FAIL|Error|failed:|could not/i.test(t)&&!/ 0 failed/.test(t)?"bad":/^Note|skipping/i.test(t)?"warn":/Finished|Found|Success/i.test(t)?"good":"";d.textContent=t;$("log").append(d);$("log").scrollTop=1e9}

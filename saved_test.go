@@ -40,3 +40,21 @@ func TestSavedLogin(t *testing.T) {
 		t.Errorf("%+v", s)
 	}
 }
+
+func TestHotkeys(t *testing.T) {
+	d := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", d)
+	t.Setenv("AppData", d)
+	t.Setenv("HOME", d)
+	if len(readSettings().hotkeys()) != len(exampleHotkeys) {
+		t.Error("no examples")
+	}
+	changeSettings(func(s *settings) error { s.Hotkeys = &[]hotkey{}; return nil })
+	saveLogin(Creds{Host: "h", User: "u", Password: "p"})
+	if len(readSettings().hotkeys()) != 0 {
+		t.Error("removed examples came back")
+	}
+	if checkHotkeys(exampleHotkeys) != nil || checkHotkeys([]hotkey{{" ", "x"}}) == nil {
+		t.Error("check")
+	}
+}

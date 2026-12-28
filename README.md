@@ -88,6 +88,8 @@ It opens with the computer on the left and the phone on the right, but either pa
 
 It opens a shell on the phone as the normal user. **New root shell** signs in through `devel-su` with the password you connected with, so there is nothing more to type. In the Files tab, **Terminal here** opens one in the folder you are looking at. Ctrl+C copies when text is selected and stops the running command when none is. Avoid Ctrl+W, which the browser uses to close the tab.
 
+**Script buttons** sit above the terminal and work like the presets on a car radio. Click one (or press Alt+1 to Alt+9) to run it in the open shell, and hold it or right-click it to change its name, script or place, or delete it. **+** adds your own. A few harmless examples are there to start with. They are saved with the app's settings as plain text, so do not put passwords in them.
+
 **There are no guard rails here.** Commands run exactly as you type them, and a wrong one as root can leave the phone unable to start.
 
 When you are done, press **Quit** at the top right, or just close the browser tab. The app shuts down a few seconds later.
