@@ -258,6 +258,7 @@ func (a *app) handler() http.Handler {
 	file("/files.js", "files.js", "text/javascript; charset=utf-8")
 	file("/files.css", "files.css", "text/css; charset=utf-8")
 	file("/term.js", "term.js", "text/javascript; charset=utf-8")
+	file("/unlock.js", "unlock.js", "text/javascript; charset=utf-8")
 	file("/xterm/xterm.js", "xterm/xterm.js", "text/javascript; charset=utf-8")
 	file("/xterm/addon-fit.js", "xterm/addon-fit.js", "text/javascript; charset=utf-8")
 	file("/xterm/xterm.css", "xterm/xterm.css", "text/css; charset=utf-8")
@@ -371,6 +372,7 @@ func (a *app) handler() http.Handler {
 	a.fileRoutes(mux)
 	a.termRoutes(mux)
 	a.savedRoutes(mux)
+	a.libRoutes(mux)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Host != a.host { // refuse other sites pointed at this port
 			http.Error(w, "wrong host", http.StatusForbidden)
