@@ -373,6 +373,21 @@ echo "@@OK 1"
 
 const noLED = "This phone's notification LED brightness cannot be changed from here. Nothing was changed."
 
+// mceLEDRepaint makes MCE repaint the dome LEDs so a freshly written
+// brightness takes effect right away. Writing the driver's brightness file
+// alone leaves the LEDs showing the old level until MCE next touches them, so
+// after lowering the level they can stay stuck lit with nothing pending until
+// a reboot (reported on Pop!_OS over Discord). This is the same silent-mode
+// pattern the Test blink plays, which clears the stuck state. Best-effort: if
+// MCE or dbus-send is not there, the brightness write still stands, so it runs
+// only after the write has been verified.
+const mceLEDRepaint = `
+if command -v dbus-send >/dev/null 2>&1; then
+  mce() { dbus-send --system --type=method_call --dest=com.nokia.mce /com/nokia/mce/request com.nokia.mce.request.$1 string:PatternSilentModeEnabled >/dev/null 2>&1; }
+  mce req_led_pattern_activate; sleep 1; mce req_led_pattern_deactivate
+fi
+`
+
 // setLED sets the notification LEDs' brightness now, and installs a small
 // job in the user's own systemd folder that sets it again after each start.
 // No root and no system files: the driver lets any user write the level.
@@ -402,8 +417,9 @@ ln -sf ../callback-front-leds.service "$U/default.target.wants/callback-front-le
 systemctl --user daemon-reload >/dev/null 2>&1
 sync
 if [ "$(cat "$LD/brightness")" != "$N" ]; then echo "@@ERR The phone did not accept the new LED level."; exit 0; fi
+`, level, noLED)+mceLEDRepaint+`
 echo "@@OK 1"
-`, level, noLED))
+`)
 	return err
 }
 
@@ -416,6 +432,7 @@ O=$(cat "$B/led-stock" 2>/dev/null); case "$O" in ''|*[!0-9]*) O=32 ;; esac
 echo $O > "$LD/brightness"
 rm -f "$U/default.target.wants/callback-front-leds.service" "$U/callback-front-leds.service" "$B/led-stock"
 systemctl --user daemon-reload >/dev/null 2>&1
+`+mceLEDRepaint+`
 echo "@@OK 1"
 `)
 	return err
