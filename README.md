@@ -21,6 +21,8 @@ It is one file. There is nothing to install, on the computer or the phone.
 - `CallbackCommandCenter-linux-arm64` - ARM Linux, such as the Steam Frame
 - `CallbackCommandCenter-mac-universal.dmg` - Mac, macOS 11 or later. One app for both Apple silicon and Intel Macs.
 
+**Updates.** When it starts, the app asks GitHub whether there is a newer release and shows a banner if there is. On Windows and Linux, **Update now** downloads the new version, checks it against GitHub's checksum, replaces the program in place and opens the new version in a new tab. Nothing updates unless you click it. On a Mac the banner links to the download instead. It only works from v1.3.2 on, so anyone on an older version has to download this one by hand.
+
 This replaces the [Callback Front Screen Editor](https://github.com/darkuni/Callback-Front-Screen-Editor) and the [Callback Sideloader](https://github.com/darkuni/callback-sideloader). Both still work, and what they put on your phone carries over.
 
 ## Screenshots
