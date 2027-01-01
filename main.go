@@ -12,6 +12,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"html"
 	"io"
 	"log"
 	"net"
@@ -21,6 +22,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -51,6 +53,7 @@ type app struct {
 	workdir string
 
 	files fileState
+	upd   updater
 	terms terms
 }
 
@@ -253,7 +256,12 @@ func (a *app) handler() http.Handler {
 			w.Write(b)
 		})
 	}
-	file("/{$}", "index.html", "text/html; charset=utf-8")
+	mux.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
+		b, _ := web.ReadFile("web/index.html")
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write([]byte(strings.ReplaceAll(string(b), "{{VERSION}}", html.EscapeString(version))))
+	})
 	file("/font.otf", "font.otf", "font/otf")
 	file("/files.js", "files.js", "text/javascript; charset=utf-8")
 	file("/files.css", "files.css", "text/css; charset=utf-8")
@@ -263,6 +271,7 @@ func (a *app) handler() http.Handler {
 	file("/xterm/addon-fit.js", "xterm/addon-fit.js", "text/javascript; charset=utf-8")
 	file("/xterm/xterm.css", "xterm/xterm.css", "text/css; charset=utf-8")
 	mux.HandleFunc("GET /alive", a.alive)
+	a.updateRoutes(mux)
 	mux.HandleFunc("POST /api/connect", a.api(func(r *http.Request) (any, error) {
 		var c Creds
 		if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
@@ -496,6 +505,7 @@ func openBrowser(u string) error {
 func main() {
 	noOpen := flag.Bool("no-browser", false, "print the address instead of opening a browser")
 	flag.Parse()
+	go cleanOld()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		log.Fatal(err)

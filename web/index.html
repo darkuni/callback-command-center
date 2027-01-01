@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Callback Command Center</title>
+<title>Callback Command Center {{VERSION}}</title>
 <style>
 @font-face{font-family:Vfd;src:url(font.otf)}
 *{box-sizing:border-box}
@@ -47,15 +47,18 @@ button.main:hover:not(:disabled){background:#3d7de4}
 .f input{font:inherit;color:#e7e8ec;background:#0f1115;border:1px solid #434956;border-radius:7px;padding:7px 9px;width:100%}
 #msg{min-height:44px;margin:12px 0 0;padding:10px 12px;border-radius:7px;background:#1d2027}
 #msg.bad{background:#43201f}#msg.good{background:#173524}
+h1 .ver{font-size:.55em;color:#aeb4c2;font-weight:400}
+#upd{margin:0 0 10px;padding:10px 12px;border-radius:7px;background:#22314a;border:1px solid #7db2ff;display:flex;gap:12px;align-items:center;flex-wrap:wrap}#upd[hidden]{display:none}#upd a{color:#9cc4ff}
 #warn{color:#ffce73;min-height:42px;margin:10px 0 0;font-size:14px}
 .note{color:#aeb4c2;font-size:13px;margin:6px 0 0}
 @media(max-width:860px){.pane{grid-template-columns:1fr}.left{position:static}.f{grid-template-columns:1fr}}
 </style><link rel="stylesheet" href="xterm/xterm.css"><link rel="stylesheet" href="files.css"></head><body><main>
-<header><h1>Callback Command Center</h1><button id="quit" title="Closes the app. Closing this browser tab does the same.">Quit</button></header>
+<header><h1>Callback Command Center <span class="ver">{{VERSION}}</span></h1><button id="quit" title="Closes the app. Closing this browser tab does the same.">Quit</button></header>
 <form class="f" id="conn"><label>Phone's address<input id="host" required placeholder="192.168.2.15" autocomplete="off"></label><label>User<input id="user" required value="defaultuser" autocomplete="off"></label><label>SSH password<input id="pass" type="password" required autocomplete="off"></label><button id="go">Connect</button></form>
 <label class="chk"><input type="checkbox" id="remember"> Save the address and password on this computer</label>
 <p class="note" id="remnote" style="color:#ffce73" hidden></p>
 <p class="note">Turn on Developer mode and remote connection in the phone's Settings > Developer tools; the password is shown there. With a USB cable (pick Developer mode on the phone's USB prompt) the address is 192.168.2.15. On Wi-Fi, use the address shown in Developer tools. On a Mac, use Wi-Fi: macOS cannot reach the phone over the cable.</p>
+<div id="upd" role="status" hidden><span id="updtext"></span> <button id="updgo" class="main">Update now</button> <a id="updpage" target="_blank" rel="noopener">What's new</a></div>
 <div id="msg" role="status">Not connected.</div>
 <nav id="tabs" role="tablist"><button data-t="screen" class="on">Screen</button><button data-t="lights">Lights</button><button data-t="audio">Audio</button><button data-t="touch">Touch</button><button data-t="apps">Apps</button><button data-t="files">Files</button><button data-t="term">Terminal</button><button data-t="unlock">Unlock</button></nav>
 <div class="pane" id="p_screen">
@@ -293,5 +296,15 @@ $("rm").onclick=async()=>{const sel=[...$("applist").querySelectorAll("input:che
  busy=true;refresh();logLine("Removing "+sel.length+" app(s)...");try{await post("uninstall",{apps:sel,backup:bk})}catch(e){logLine("Error: "+e.message);busy=false;refresh()}};
 $("quit").onclick=async()=>{termTab.stop();$("quit").disabled=true;try{await fetch("api/quit",{method:"POST",headers:{"X-Token":token}})}catch{}
  alive&&alive.close();clearInterval(tick);document.body.innerHTML='<div id="bye"><h1>Callback Command Center has closed</h1><p>Your phone keeps everything you sent. You can close this tab.</p></div>';window.close()};
+async function updCheck(){try{const j=await post("update/check",{});if(!j.newer)return;
+ $("updtext").textContent="Version "+j.latest+" is out. You have "+j.current+".";$("updpage").href=j.page;
+ if(!j.canInstall){$("updgo").textContent="Download it";$("updgo").onclick=()=>window.open(j.page,"_blank","noopener")}
+ $("upd").hidden=false}catch{}}
+$("updgo").onclick=async()=>{if(!confirm("Download and install the new version now? This closes Callback Command Center and opens the new version in a new tab."))return;
+ $("updgo").disabled=true;$("updtext").textContent="Downloading and installing...";
+ try{const j=await post("update/install",{});termTab.stop();alive&&alive.close();clearInterval(tick);
+  document.body.innerHTML='<div id="bye"><h1>Updated to '+j.installed+'</h1><p>The new version opens in a new tab. You can close this one.</p></div>'}
+ catch(e){$("updtext").textContent="The update did not install. "+e.message;$("updgo").disabled=false}};
+addEventListener("DOMContentLoaded",()=>{if(token)updCheck()});
 document.fonts.load("37px Vfd").then(draw,draw);draw();const tick=setInterval(draw,20000);
 </script><script src="files.js"></script><script src="xterm/xterm.js"></script><script src="xterm/addon-fit.js"></script><script src="term.js"></script><script src="unlock.js"></script></body></html>
